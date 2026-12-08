@@ -1,0 +1,13 @@
+# MySQL VACÍO: las tablas y los datos los crea Hibernate al arrancar
+# (hbm2ddl.auto = create + import.sql). Arrancar: docker compose up -d
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: mysql-apuntes-hibernate
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: veterinaria
+      MYSQL_USER: dam
+      MYSQL_PASSWORD: dam
+    ports:
+      - "3313:3306"

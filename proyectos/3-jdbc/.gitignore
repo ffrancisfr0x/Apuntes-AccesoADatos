@@ -1,0 +1,5 @@
+target/
+.idea/
+*.iml
+# Las credenciales NO se suben a Git (se sube db.properties.example)
+src/main/resources/db.properties

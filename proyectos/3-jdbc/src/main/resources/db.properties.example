@@ -1,0 +1,6 @@
+# Copia este fichero como db.properties y pon tus datos.
+# La contraseña también se puede dar con la variable de entorno DB_PASSWORD.
+db.url=jdbc:mysql://localhost:3310/agenda
+db.user=dam
+db.password=CAMBIAME
+db.pool.max=5

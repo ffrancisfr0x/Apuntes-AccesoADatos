@@ -1,0 +1,19 @@
+# MySQL para estos apuntes.  Arrancar:  docker compose up -d
+# La primera vez ejecuta sql/schema.sql solo (crea tablas, datos y el procedimiento).
+# Para empezar de cero:               docker compose down -v  &&  docker compose up -d
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: mysql-apuntes-jdbc
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: agenda
+      MYSQL_USER: dam
+      MYSQL_PASSWORD: dam
+    ports:
+      - "3310:3306"
+    volumes:
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - datos:/var/lib/mysql
+volumes:
+  datos:

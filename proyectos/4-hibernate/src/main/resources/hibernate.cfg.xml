@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE hibernate-configuration PUBLIC
+        "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
+        "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
+<!--
+  ==========================================================================
+   CONFIGURACIÓN DE HIBERNATE  (src/main/resources/hibernate.cfg.xml)
+  ==========================================================================
+   La lee HibernateUtil con  new Configuration().configure()
+   Obligatorios: driver y URL. La contraseña puede venir de una variable de
+   entorno (ver HibernateUtil) para no subirla a Git.
+-->
+<hibernate-configuration>
+    <session-factory>
+        <!-- 1. Conexión (JDBC por debajo) -->
+        <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
+        <property name="hibernate.connection.url">jdbc:mysql://localhost:3313/veterinaria</property>
+        <property name="hibernate.connection.username">dam</property>
+        <property name="hibernate.connection.password">dam</property>
+
+        <!-- 2. Dialecto: el "idioma SQL" de la BD (desde Hibernate 6 se detecta solo; se puede indicar) -->
+        <property name="hibernate.dialect">org.hibernate.dialect.MySQLDialect</property>
+
+        <!-- 3. Ver el SQL que genera Hibernate (pon false si molesta) -->
+        <property name="hibernate.show_sql">true</property>
+        <property name="hibernate.format_sql">false</property>
+
+        <!-- 4. Qué hace Hibernate con las tablas al arrancar:
+               validate     comprueba que las tablas coinciden con las entidades (NO toca nada)
+                            -> lo normal cuando la BD ya existe (examen, BD del profe)
+               update       crea/añade lo que falte, sin borrar datos
+               create       BORRA y crea las tablas, y ejecuta import.sql  <- estos apuntes
+               create-drop  como create, y además las borra al cerrar
+               none         no hace nada -->
+        <property name="hibernate.hbm2ddl.auto">create</property>
+        <property name="hibernate.hbm2ddl.charset_name">UTF-8</property>
+
+        <!-- 5. Las entidades: TODAS las clases @Entity, ni una más ni una menos -->
+        <mapping class="apuntes.model.Duenio"/>
+        <mapping class="apuntes.model.Mascota"/>
+        <mapping class="apuntes.model.Vacuna"/>
+    </session-factory>
+</hibernate-configuration>
