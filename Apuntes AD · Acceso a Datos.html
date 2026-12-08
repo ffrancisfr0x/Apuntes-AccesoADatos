@@ -1,0 +1,3467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apuntes AD · Acceso a Datos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,600;8..144,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+/* VOICE: el mismo cuaderno de estudio que los apuntes de PMDM: claro, práctico, sin adornos.
+   IDEA: la guía de un IDE: índice a la izquierda, ficha numerada por tema, código listo para copiar.
+   PICTURE: la banda azul petróleo con el buscador y el progreso de repaso es lo primero que se ve.
+   COLOUR and TYPE: azul petróleo de base de datos #10324a, coral #ff6b5b como acento, papel blanco; Roboto Flex + JetBrains Mono.
+   LAYOUT: barra superior con buscador; índice fijo a la izquierda en pantallas anchas; fichas a la derecha. */
+:root{color-scheme:light dark;--bg:light-dark(#f5f7f9,#0d151b);--card:light-dark(#ffffff,#141f27);--ink:light-dark(#122230,#e5edf2);--mute:light-dark(#5a6a76,#9cafbc);--line:light-dark(#dde5eb,#233340);--band:#10324a;--acc:#ff6b5b;--accInk:light-dark(#c2412f,#ff8f82);--mark:light-dark(#fff2a8,#5b5200)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:86px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Roboto Flex",system-ui,sans-serif;overflow-x:clip}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace}
+a{color:var(--accInk)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:10;background:var(--band);color:#fff;padding:12px max(3vw,14px);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;box-shadow:0 2px 10px rgb(0 0 0/.25)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:.2px;white-space:nowrap}
+.bot{width:30px;height:30px;flex:none}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:rgb(255 255 255/.1);border:1px solid rgb(255 255 255/.18);border-radius:10px;padding:0 10px}
+.search input{flex:1;background:none;border:0;color:#fff;font:16px "Roboto Flex",sans-serif;height:42px;outline:none}
+.search input::placeholder{color:#b6cad8}
+.search:focus-within{border-color:var(--acc)}
+.hits{font-size:13px;color:#b6cad8;white-space:nowrap}
+kbd{font:12px "JetBrains Mono",monospace;border:1px solid rgb(255 255 255/.35);border-radius:4px;padding:1px 5px;color:#d8e4ec}
+.prog{display:flex;align-items:center;gap:10px;font-size:14px;white-space:nowrap}
+.bar{width:120px;height:8px;border-radius:8px;background:rgb(255 255 255/.15);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.tbtn{background:none;border:1px solid rgb(255 255 255/.3);color:#fff;border-radius:8px;min-height:36px;padding:0 12px;font:14px "Roboto Flex",sans-serif;cursor:pointer}
+.tbtn[aria-pressed=true]{background:var(--acc);color:#10324a;border-color:var(--acc);font-weight:600}
+.tbtn:focus-visible,.copy:focus-visible,.chk input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+<div class="top">
+  <div class="brand"><svg class="bot" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="11" rx="15" ry="6" fill="#ff6b5b"/><path d="M9 11v26c0 3.3 6.7 6 15 6s15-2.7 15-6V11c0 3.3-6.7 6-15 6S9 14.3 9 11z" fill="#ff6b5b" opacity=".85"/><path d="M9 20c0 3.3 6.7 6 15 6s15-2.7 15-6M9 29c0 3.3 6.7 6 15 6s15-2.7 15-6" fill="none" stroke="#10324a" stroke-width="2.2"/></svg>Apuntes AD</div>
+  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="#b6cad8" stroke-width="2"/><path d="M20 20l-4-4" stroke="#b6cad8" stroke-width="2" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Buscar: mappedBy, transacción, TypeReference, LAZY…" autocomplete="off" aria-label="Buscar en los apuntes"><span class="hits" id="hits"><kbd>/</kbd></span></label>
+  <div class="prog"><span id="pt">0 / 32 repasados</span><span class="bar"><i id="pb"></i></span></div>
+  <button class="tbtn" id="pend" aria-pressed="false">Solo pendientes</button>
+</div>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);max-width:1240px;margin:0 auto;padding:0 max(3vw,14px) 60px;gap:28px}
+@media(min-width:900px){.wrap{grid-template-columns:270px minmax(0,1fr)}}
+.side{display:none}
+@media(min-width:900px){.side{display:block;position:sticky;top:78px;align-self:start;max-height:calc(100vh - 90px);overflow:auto;padding:18px 4px 18px 0}}
+.grp{margin:16px 0 6px;font-size:13px;font-weight:700;color:var(--mute)}
+.side ol{list-style:none;margin:0;padding:0}
+.side a{display:flex;gap:8px;align-items:baseline;padding:5px 8px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:14px;line-height:1.35}
+.side a:hover{background:var(--card)}
+.side a.on{background:var(--card);box-shadow:inset 3px 0 0 var(--acc)}
+.side a.hide{display:none}
+.num{flex:none;width:22px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.t{flex:1}
+.ok{flex:none;width:16px;height:16px}
+.side a.done .ok::before{content:"✓";color:var(--accInk);font-weight:800}
+.side a.done .t{color:var(--mute)}
+.mnav{margin-top:18px}
+@media(min-width:900px){.mnav{display:none}}
+.mnav summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;padding:0 14px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.mnav .side{display:block;position:static;max-height:none;overflow:visible;padding:0}
+.mnav .inner{padding:6px 10px;background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px}
+</style>
+<div class="wrap">
+<nav class="side" id="side" aria-label="Índice">
+<p class="grp">Empezar</p><ol>
+<li><a href="#s-1" data-n="1"><span class="num">1</span><span class="t">Qué hay en el paquete</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-2" data-n="2"><span class="num">2</span><span class="t">Receta para el examen (orden de trabajo)</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-3" data-n="3"><span class="num">3</span><span class="t">Cómo crear cada cosa en IntelliJ (y arreglar líos)</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-4" data-n="4"><span class="num">4</span><span class="t">Las 3 capas: qué va en cada una</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-5" data-n="5"><span class="num">5</span><span class="t">De la HU al código (traductor)</span><span class="ok" aria-hidden="true"></span></a></li>
+</ol>
+<p class="grp">Java que sale siempre</p><ol>
+<li><a href="#s-6" data-n="6"><span class="num">6</span><span class="t">Modelo: clase, enum y record</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-7" data-n="7"><span class="num">7</span><span class="t">Consola: leer del teclado sin que pete</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-8" data-n="8"><span class="num">8</span><span class="t">Main con menú</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-9" data-n="9"><span class="num">9</span><span class="t">Service: validar y lanzar excepciones</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-10" data-n="10"><span class="num">10</span><span class="t">Streams: la frase de la HU → el código</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-11" data-n="11"><span class="num">11</span><span class="t">Optional, fechas y salida en columnas</span><span class="ok" aria-hidden="true"></span></a></li>
+</ol>
+<p class="grp">Ficheros</p><ol>
+<li><a href="#s-12" data-n="12"><span class="num">12</span><span class="t">Rutas y Files: leer, escribir, comprobar</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-13" data-n="13"><span class="num">13</span><span class="t">CSV a mano</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-14" data-n="14"><span class="num">14</span><span class="t">JSON con Jackson</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-15" data-n="15"><span class="num">15</span><span class="t">XML con Jackson</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-16" data-n="16"><span class="num">16</span><span class="t">Binario: serialización con ObjectStreams</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-17" data-n="17"><span class="num">17</span><span class="t">Service con ficheros e importar «todo o nada»</span><span class="ok" aria-hidden="true"></span></a></li>
+</ol>
+<p class="grp">JDBC</p><ol>
+<li><a href="#s-18" data-n="18"><span class="num">18</span><span class="t">Docker, schema.sql y conexión</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-19" data-n="19"><span class="num">19</span><span class="t">DAO JDBC: el patrón de todos los métodos</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-20" data-n="20"><span class="num">20</span><span class="t">PreparedStatement, ResultSet y tipos</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-21" data-n="21"><span class="num">21</span><span class="t">Transacciones: todo o nada</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-22" data-n="22"><span class="num">22</span><span class="t">JOIN y resultados que no son una tabla</span><span class="ok" aria-hidden="true"></span></a></li>
+</ol>
+<p class="grp">Hibernate</p><ol>
+<li><a href="#s-23" data-n="23"><span class="num">23</span><span class="t">Configuración: pom, hibernate.cfg.xml y HibernateUtil</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-24" data-n="24"><span class="num">24</span><span class="t">Entidad: las 5 preguntas</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-25" data-n="25"><span class="num">25</span><span class="t">Relaciones: @ManyToOne, @OneToMany y @ManyToMany</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-26" data-n="26"><span class="num">26</span><span class="t">Repository: fromSession, inTransaction, fromTransaction</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-27" data-n="27"><span class="num">27</span><span class="t">HQL que sale mucho</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-28" data-n="28"><span class="num">28</span><span class="t">Ciclo de vida, LAZY y join fetch</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-29" data-n="29"><span class="num">29</span><span class="t">Cascade, borrar con relaciones y tests</span><span class="ok" aria-hidden="true"></span></a></li>
+</ol>
+<p class="grp">Lo demás</p><ol>
+<li><a href="#s-30" data-n="30"><span class="num">30</span><span class="t">Git y .gitignore</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-31" data-n="31"><span class="num">31</span><span class="t">Teoría para el test</span><span class="ok" aria-hidden="true"></span></a></li>
+<li><a href="#s-32" data-n="32"><span class="num">32</span><span class="t">Errores típicos (y lo que pasa en el examen)</span><span class="ok" aria-hidden="true"></span></a></li>
+</ol>
+</nav>
+
+<main>
+<style>
+.hero{padding:26px 0 6px}
+.hero h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}
+.hero p{max-width:68ch;margin:6px 0;color:var(--mute)}
+.hero blockquote{margin:12px 0 0;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.hero blockquote p{margin:0;color:var(--ink)}
+</style>
+<div class="hero">
+  <h1>Acceso a Datos con Java: todo para el examen</h1>
+  <p>Ficheros, JDBC e Hibernate, explicado y listo para <strong>copiar y pegar</strong>, siempre con las 3 capas (model · dao · service · Main).
+Todo el código Java de estos apuntes compila; cada apartado dice qué proyecto del paquete tiene el ejemplo completo.</p>
+<blockquote>
+<p>Busca con <kbd style="color:inherit;border-color:var(--line)">/</kbd> o con el buscador de arriba. Cambia <code>Juego</code>, <code>juegos</code>, <code>titulo</code>, <code>Estudio</code>… por lo que pida el enunciado.</p>
+</blockquote>
+</div>
+<details class="mnav"><summary>Índice de apartados</summary><div class="inner side side-m" id="sidem"></div></details>
+
+<style>
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:22px;overflow:hidden}
+.sec.hide{display:none}
+.sh{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:16px clamp(16px,3vw,26px);border-bottom:1px solid var(--line)}
+.sn{flex:none;width:38px;height:38px;border-radius:10px;background:var(--band);color:var(--acc);display:grid;place-items:center;font-weight:800;font-variant-numeric:tabular-nums}
+.sh h2{flex:1 1 240px;margin:0;font-size:clamp(20px,2.4vw,26px);line-height:1.2;font-weight:800;text-wrap:balance}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);cursor:pointer;min-height:44px;white-space:nowrap}
+.chk input{width:20px;height:20px;accent-color:#e2553f;cursor:pointer}
+.sec.done .sn{background:var(--acc);color:var(--band)}
+.sb{padding:6px clamp(16px,3vw,26px) 20px;max-width:100%}
+.sb p,.sb li{max-width:75ch}
+.sb h3{font-size:18px;margin:22px 0 8px}
+.sb code{background:light-dark(#eef2f5,#1b2a35);padding:1px 5px;border-radius:5px;font-size:.88em;overflow-wrap:anywhere}
+.sb blockquote{margin:14px 0;padding:10px 14px;border-left:4px solid var(--acc);background:light-dark(#fff1ef,#2a1b1a);border-radius:0 10px 10px 0}
+.sb blockquote p{margin:0}
+.code{position:relative;margin:14px 0}
+.sb pre{margin:0;border-radius:12px;padding:16px 16px 14px;overflow-x:auto;background:#1f2430;color:#e3e8ef;font-size:13.5px;line-height:1.55}
+.sb pre code{background:none;color:inherit;padding:0;font-size:inherit;overflow-wrap:normal;white-space:pre}
+.sb pre code.hljs{background:none;padding:0}
+.copy{position:absolute;top:8px;right:8px;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid #3b4556;background:#2a3140;color:#dfe7ee;font:13px "Roboto Flex",sans-serif;cursor:pointer;opacity:.9}
+.copy.ok{background:var(--acc);color:var(--band);border-color:var(--acc)}
+.tw{overflow-x:auto;margin:14px 0;border:1px solid var(--line);border-radius:10px}
+.sb table{border-collapse:collapse;width:100%;font-size:14.5px}
+.sb th,.sb td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.sb th{background:light-dark(#eff4f7,#18262f);font-weight:700}
+.sb tr:last-child td{border-bottom:0}
+.sb td{overflow-wrap:anywhere}
+.sb td code{white-space:normal}
+#s-32 td:first-child{width:30%}
+mark{background:var(--mark);color:inherit;border-radius:3px}
+.empty{display:none;margin-top:30px;padding:24px;text-align:center;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px}
+.foot{margin-top:30px;font-size:13px;color:var(--mute)}
+@media(max-width:600px){.top{position:static}html{scroll-padding-top:12px}.sb pre{font-size:12.5px}.sb table{font-size:13px}.prog .bar{width:70px}}
+</style>
+<section class="sec" id="s-1" data-n="1">
+<header class="sh"><span class="sn">1</span><h2>Qué hay en el paquete</h2>
+<label class="chk"><input type="checkbox" data-n="1"> Repasado</label></header>
+<div class="sb"><table>
+<thead>
+<tr>
+<th>Qué</th>
+<th>Dónde</th>
+<th>Qué enseña</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Estos apuntes</td>
+<td><code>Apuntes-AD.html</code></td>
+<td>Todo lo práctico, listo para copiar</td>
+</tr>
+<tr>
+<td>Guía con test y simuladores</td>
+<td><code>guia-interactiva.html</code></td>
+<td>76 preguntas tipo test, ciclo de vida de Hibernate, streams, inyección SQL</td>
+</tr>
+<tr>
+<td>Java moderno</td>
+<td><code>proyectos/1-java-moderno</code></td>
+<td>records, enums, streams, Optional, fechas (sin dependencias)</td>
+</tr>
+<tr>
+<td>Ficheros</td>
+<td><code>proyectos/2-ficheros</code></td>
+<td>El mismo DAO en CSV, JSON, XML y binario, elegido en <code>config.properties</code></td>
+</tr>
+<tr>
+<td>JDBC</td>
+<td><code>proyectos/3-jdbc</code></td>
+<td>Agenda con MySQL (puerto 3310): DAO, transacciones, excepciones</td>
+</tr>
+<tr>
+<td>Hibernate</td>
+<td><code>proyectos/4-hibernate</code></td>
+<td>Veterinaria (puerto 3313): entidades, relaciones, repository, HQL</td>
+</tr>
+<tr>
+<td>Actividad Hibernate</td>
+<td><code>biblioteca-hibernate-inicio.zip</code></td>
+<td>Fases 0–6 para hacer tú (y su <code>SOLUCION</code>)</td>
+</tr>
+<tr>
+<td>Teoría</td>
+<td><code>teoria/T1…T5.md</code></td>
+<td>El temario completo para leer</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Abrir un proyecto:</strong> IntelliJ → <em>File → Open</em> → la carpeta que tiene el <code>pom.xml</code> → espera a que Maven termine → ▶ en <code>Main</code>.
+<strong>Los que usan MySQL:</strong> antes, en el terminal de esa carpeta, <code>docker compose up -d</code>.</p>
+<blockquote>
+<p>Los ejemplos de estos apuntes usan <strong>Juego</strong> y <strong>Estudio</strong> (una tienda de videojuegos). Cambia <code>Juego</code>, <code>juego</code>, <code>juegos</code>, <code>titulo</code>… por lo que pida el enunciado.</p>
+</blockquote>
+</div></section>
+<section class="sec" id="s-2" data-n="2">
+<header class="sh"><span class="sn">2</span><h2>Receta para el examen (orden de trabajo)</h2>
+<label class="chk"><input type="checkbox" data-n="2"> Repasado</label></header>
+<div class="sb"><p>Sigue siempre este orden. Cada paso remite a su apartado.</p>
+<ol>
+<li><strong>Leer las HU</strong> (10 min): subraya los <strong>sustantivos</strong> (clases y atributos), los <strong>verbos</strong> (métodos del service) y las <strong>reglas</strong> («no puede», «obligatorio», «si no existe…»). Apunta la <strong>salida esperada</strong> de cada una → apartado 5.</li>
+<li><strong>Proyecto</strong>: Maven, el <code>pom.xml</code> con lo que vayas a usar y <em>Reload</em> → apartado 3.</li>
+<li><strong>Paquetes</strong>: <code>model</code>, <code>dao</code> (o <code>repository</code>), <code>service</code>, <code>ui</code> y <code>Main</code> → apartado 4.</li>
+<li><strong>Persistencia</strong>: lo que diga el enunciado. Ficheros → 12–17 · JDBC → 18–22 · Hibernate → 23–29.</li>
+<li><strong>Modelo</strong> (+ anotaciones si es Hibernate) y <strong>Consola</strong> → apartados 6–7, 24.</li>
+<li><strong>La HU más fácil primero</strong> (listar): DAO → service → <code>case</code> del Main → <strong>▶ y comprobar</strong>.</li>
+<li><strong>Una HU cada ~10 minutos</strong>, siempre en el mismo orden: método del DAO → método del service con sus reglas → <code>case</code> del Main → probar.</li>
+<li><strong>Las difíciles al final</strong>: transacción, importar, estadísticas.</li>
+<li><strong>Últimos 10 minutos</strong>: comprueba cada salida esperada y cada mensaje de error, quita el código muerto y haz <strong>commit + push</strong> → apartado 30.</li>
+</ol>
+<blockquote>
+<p>En el examen no hace falta saberlo de memoria: hace falta <strong>encontrar el trozo</strong> en estos apuntes y <strong>cambiar los nombres</strong>. Si una HU se atasca, déjala con <code>throw new UnsupportedOperationException(&quot;pendiente&quot;)</code> y pasa a la siguiente.</p>
+</blockquote>
+</div></section>
+<section class="sec" id="s-3" data-n="3">
+<header class="sh"><span class="sn">3</span><h2>Cómo crear cada cosa en IntelliJ (y arreglar líos)</h2>
+<label class="chk"><input type="checkbox" data-n="3"> Repasado</label></header>
+<div class="sb"><p>Haz <strong>clic derecho siempre en el sitio correcto</strong>: casi todos los líos vienen de crear las cosas en la carpeta equivocada.</p>
+<table>
+<thead>
+<tr>
+<th>Quiero crear…</th>
+<th>Clic derecho en…</th>
+<th>Menú</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>El proyecto</td>
+<td>—</td>
+<td><em>File → New → Project</em> → <strong>Java</strong>, <em>Build system:</em> <strong>Maven</strong>, JDK 21 o superior</td>
+</tr>
+<tr>
+<td>Un paquete</td>
+<td><code>src/main/java</code></td>
+<td><em>New → Package</em> → <code>com.examen.model</code></td>
+</tr>
+<tr>
+<td>Una clase, interface, enum o record</td>
+<td>el <strong>paquete</strong></td>
+<td><em>New → Java Class</em> → elige Class / Interface / Enum / Record</td>
+</tr>
+<tr>
+<td><code>hibernate.cfg.xml</code>, <code>db.properties</code></td>
+<td><code>src/main/resources</code></td>
+<td><em>New → File</em></td>
+</tr>
+<tr>
+<td>La carpeta de los ficheros de datos</td>
+<td>la <strong>raíz del proyecto</strong> (donde está el <code>pom.xml</code>)</td>
+<td><em>New → Directory</em> → <code>data</code></td>
+</tr>
+<tr>
+<td><code>docker-compose.yml</code>, <code>.gitignore</code></td>
+<td>la raíz del proyecto</td>
+<td><em>New → File</em></td>
+</tr>
+<tr>
+<td>Un test</td>
+<td>la clase → <code>Ctrl + Shift + T</code></td>
+<td><em>Create New Test</em> (JUnit 5)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Atajos que te ahorran el examen</strong></p>
+<table>
+<thead>
+<tr>
+<th>Atajo</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Alt + Insert</code></td>
+<td>Genera constructor, getters/setters, <code>toString</code>, <code>equals</code></td>
+</tr>
+<tr>
+<td><code>Alt + Enter</code></td>
+<td>Arregla lo rojo: importar, crear el método que falta, implementar la interface</td>
+</tr>
+<tr>
+<td><code>Ctrl + O</code></td>
+<td>Escribe un método que se sobrescribe (<code>toString</code>, <code>equals</code>…)</td>
+</tr>
+<tr>
+<td><code>sout</code> + <code>Tab</code></td>
+<td><code>System.out.println();</code></td>
+</tr>
+<tr>
+<td><code>Ctrl + Alt + L</code></td>
+<td>Ordena (formatea) el código</td>
+</tr>
+<tr>
+<td><code>Shift + F6</code></td>
+<td>Renombra en todos los sitios a la vez</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Si algo sale en rojo y el código está bien:</strong></p>
+<ol>
+<li>¿Has añadido la dependencia al <code>pom.xml</code>? → icono de la <strong>M</strong> que aparece arriba a la derecha (o panel <em>Maven → Reload All Maven Projects</em>).</li>
+<li>¿El import es el correcto? Hibernate: <code>jakarta.persistence.*</code>, <strong>no</strong> <code>javax.persistence</code>.</li>
+<li><em>File → Project Structure → Project → SDK</em>: que haya un JDK elegido.</li>
+<li><em>Build → Rebuild Project</em>. Si sigue: <em>File → Invalidate Caches → Invalidate and Restart</em>.</li>
+</ol>
+<p><strong>Docker (MySQL)</strong></p>
+<pre><code class="language-bash">docker compose up -d        # arrancar (en la carpeta del docker-compose.yml)
+docker ps                   # ¿está arrancado? ¿en qué puerto?
+docker logs mysql-tienda    # ver por qué no arranca
+docker compose down -v      # parar y BORRAR los datos (vuelve a ejecutar schema.sql al arrancar)
+</code></pre>
+</div></section>
+<section class="sec" id="s-4" data-n="4">
+<header class="sh"><span class="sn">4</span><h2>Las 3 capas: qué va en cada una</h2>
+<label class="chk"><input type="checkbox" data-n="4"> Repasado</label></header>
+<div class="sb"><table>
+<thead>
+<tr>
+<th>Capa</th>
+<th>Qué hace</th>
+<th>Lo que SÍ va</th>
+<th>Lo que NUNCA va</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>Los datos</td>
+<td>atributos, constructores, getters/setters, <code>toString</code>; en Hibernate, las anotaciones</td>
+<td><code>println</code>, SQL, ficheros</td>
+</tr>
+<tr>
+<td><code>dao</code> / <code>repository</code></td>
+<td>Leer y guardar <strong>sin pensar</strong></td>
+<td>ficheros, SQL, HQL, <code>mapRow</code></td>
+<td>reglas de negocio, <code>println</code>, <code>Scanner</code></td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>Las <strong>reglas</strong> de las HU</td>
+<td>validar, comprobar que existe, calcular, combinar varios DAO</td>
+<td><code>println</code>, <code>Scanner</code>, SQL o HQL</td>
+</tr>
+<tr>
+<td><code>Main</code> + <code>ui/Consola</code></td>
+<td>Hablar con el usuario</td>
+<td>menú, leer del teclado, <code>println</code>, <code>try/catch</code> de los errores</td>
+<td><code>Files</code>, <code>Connection</code>, <code>Session</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Regla de oro:</strong> el Main solo conoce al <strong>service</strong>. El service solo conoce las <strong>interfaces</strong> de los DAO. Solo el DAO sabe <strong>cómo</strong> se guardan los datos. Por eso el mismo Main vale para ficheros, JDBC e Hibernate.</p>
+</blockquote>
+<p><strong>Cómo viaja una petición</strong> (HU «dar de alta un juego»):</p>
+<pre><code class="language-text">Main      pide los datos con Consola  →  service.alta(titulo, precio...)
+Service   valida (precio &gt;= 0...)     →  si falla: throw IllegalArgumentException(&quot;...&quot;)  →  el catch del Main lo imprime
+Service   ¿título repetido?           →  dao.existeTitulo(titulo)
+DAO       SELECT / leer fichero       →  devuelve true / false
+Service   crea el objeto              →  dao.insertar(juego)
+DAO       INSERT / guardar fichero    →  devuelve el juego con su id
+Main      println(&quot;Creado con id &quot; + juego.getId())
+</code></pre>
+<p><strong>Inyección de dependencias:</strong> el service recibe el DAO por el <strong>constructor</strong> (<code>new JuegoService(dao)</code>). Así puedes pasarle el de JSON, el de MySQL o uno falso para los tests sin tocar el service.</p>
+</div></section>
+<section class="sec" id="s-5" data-n="5">
+<header class="sh"><span class="sn">5</span><h2>De la HU al código (traductor)</h2>
+<label class="chk"><input type="checkbox" data-n="5"> Repasado</label></header>
+<div class="sb"><table>
+<thead>
+<tr>
+<th>La HU dice…</th>
+<th>Service / DAO</th>
+<th>Con streams (ficheros)</th>
+<th>Con SQL / HQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>«ver / listar todos»</td>
+<td><code>listar()</code></td>
+<td>la lista tal cual</td>
+<td><code>SELECT … ORDER BY</code> / <code>from Juego j order by …</code></td>
+</tr>
+<tr>
+<td>«ordenados por precio de mayor a menor»</td>
+<td>—</td>
+<td><code>sorted(comparingDouble(Juego::getPrecio).reversed())</code></td>
+<td><code>ORDER BY precio DESC</code></td>
+</tr>
+<tr>
+<td>«buscar por título (que contenga)»</td>
+<td>validar que no esté vacío</td>
+<td><code>filter(j -&gt; j.getTitulo().toLowerCase().contains(t))</code></td>
+<td><code>LIKE ?</code> con <code>&quot;%&quot; + t + &quot;%&quot;</code></td>
+</tr>
+<tr>
+<td>«ver por id» / «si no existe, mostrar…»</td>
+<td><code>Optional</code> → <code>orElseThrow</code></td>
+<td><code>filter(...).findFirst()</code></td>
+<td><code>WHERE id = ?</code> / <code>s.find(Juego.class, id)</code></td>
+</tr>
+<tr>
+<td>«cuántos hay de cada X»</td>
+<td><code>Map&lt;X, Long&gt;</code></td>
+<td><code>groupingBy(Juego::getX, counting())</code></td>
+<td><code>GROUP BY</code> → <code>Object[]</code></td>
+</tr>
+<tr>
+<td>«el más caro»</td>
+<td><code>Optional</code></td>
+<td><code>max(comparingDouble(...))</code></td>
+<td><code>ORDER BY … LIMIT 1</code> / <code>setMaxResults(1)</code></td>
+</tr>
+<tr>
+<td>«total / media»</td>
+<td><code>double</code></td>
+<td><code>mapToDouble(...).sum()</code> / <code>average()</code></td>
+<td><code>SUM()</code> / <code>AVG()</code></td>
+</tr>
+<tr>
+<td>«dar de alta»</td>
+<td>validar → <code>dao.insertar</code></td>
+<td><code>lista.add</code> + <code>guardarTodos</code></td>
+<td><code>INSERT</code> / <code>persist</code></td>
+</tr>
+<tr>
+<td>«no puede repetirse X»</td>
+<td><code>if (dao.existeX(x)) throw…</code></td>
+<td><code>anyMatch</code></td>
+<td><code>SELECT COUNT…</code> antes de insertar</td>
+</tr>
+<tr>
+<td>«modificar X»</td>
+<td>si <code>false</code> → «no existe»</td>
+<td>buscar, <code>set</code> y <code>guardarTodos</code></td>
+<td><code>UPDATE … WHERE id = ?</code> / <code>find</code> + <code>set</code></td>
+</tr>
+<tr>
+<td>«borrar»</td>
+<td>si <code>false</code> → «no existe»</td>
+<td><code>removeIf</code></td>
+<td><code>DELETE FROM … WHERE id = ?</code> / <code>find</code> + <code>remove</code></td>
+</tr>
+<tr>
+<td>«si falla uno, no se guarda ninguno»</td>
+<td><strong>transacción</strong></td>
+<td>validar todo antes de guardar</td>
+<td><code>setAutoCommit(false)</code> / <code>inTransaction</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Qué excepción lanza el service:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Situación</th>
+<th>Excepción</th>
+<th>Ejemplo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Un dato no vale</td>
+<td><code>IllegalArgumentException</code></td>
+<td>«el precio no puede ser negativo»</td>
+</tr>
+<tr>
+<td>No existe / repetido / no se puede ahora</td>
+<td><code>IllegalStateException</code></td>
+<td>«No existe el juego 7»</td>
+</tr>
+<tr>
+<td>Falla el fichero o la BD</td>
+<td><code>PersistenciaException</code> (la tuya, del DAO)</td>
+<td>«No se pudo leer data/juegos.json»</td>
+</tr>
+</tbody>
+</table>
+</div></section>
+<section class="sec" id="s-6" data-n="6">
+<header class="sh"><span class="sn">6</span><h2>Modelo: clase, enum y record</h2>
+<label class="chk"><input type="checkbox" data-n="6"> Repasado</label></header>
+<div class="sb"><p><strong>Enum</strong> (lista cerrada de valores):</p>
+<pre><code class="language-java">package com.examen.model;
+
+public enum Genero {
+    ACCION, AVENTURA, RPG, DEPORTES, ESTRATEGIA
+}
+</code></pre>
+<p><strong>Clase del modelo</strong> (ficheros y JDBC; para Hibernate, la del apartado 24):</p>
+<pre><code class="language-java">package com.examen.model;
+
+import java.io.Serializable;
+import java.time.LocalDate;
+import java.util.Locale;
+
+public class Juego implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private Integer id;                     // Integer: null mientras no se ha guardado
+    private String titulo;
+    private Genero genero;
+    private double precio;
+    private LocalDate fechaLanzamiento;
+    private int stock;
+
+    public Juego() {                        // obligatorio para Jackson (y para Hibernate)
+    }
+
+    public Juego(Integer id, String titulo, Genero genero, double precio, LocalDate fechaLanzamiento, int stock) {
+        this.id = id;
+        this.titulo = titulo;
+        this.genero = genero;
+        this.precio = precio;
+        this.fechaLanzamiento = fechaLanzamiento;
+        this.stock = stock;
+    }
+
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
+    public String getTitulo() { return titulo; }
+    public void setTitulo(String titulo) { this.titulo = titulo; }
+    public Genero getGenero() { return genero; }
+    public void setGenero(Genero genero) { this.genero = genero; }
+    public double getPrecio() { return precio; }
+    public void setPrecio(double precio) { this.precio = precio; }
+    public LocalDate getFechaLanzamiento() { return fechaLanzamiento; }
+    public void setFechaLanzamiento(LocalDate fechaLanzamiento) { this.fechaLanzamiento = fechaLanzamiento; }
+    public int getStock() { return stock; }
+    public void setStock(int stock) { this.stock = stock; }
+
+    // Lo que imprime System.out.println(juego): ajústalo a la &quot;salida esperada&quot; de la HU
+    @Override
+    public String toString() {
+        return String.format(Locale.ROOT, &quot;%3d | %-25s | %-10s | %7.2f € | %s | stock %d&quot;,
+                id, titulo, genero, precio, fechaLanzamiento, stock);
+    }
+}
+</code></pre>
+<ul>
+<li>Después de escribir los atributos: <strong><code>Alt + Insert</code></strong> → Constructor / Getter and Setter / toString.</li>
+<li><strong>Constructor vacío + getters/setters</strong>: Jackson y Hibernate los necesitan para crear el objeto al leer.</li>
+<li><code>Integer id</code> (no <code>int</code>): vale <code>null</code> hasta que se guarda.</li>
+</ul>
+<p><strong>Record</strong> (datos que solo se leen: resultados de consultas, DTO):</p>
+<pre><code class="language-java">public record JuegoResumen(String titulo, double precio) { }
+// se crea: new JuegoResumen(&quot;Zelda&quot;, 59.99) · se lee: r.titulo()  (sin &quot;get&quot;)
+</code></pre>
+<blockquote>
+<p>Un record <strong>no puede ser <code>@Entity</code></strong>: no tiene constructor vacío ni setters.</p>
+</blockquote>
+</div></section>
+<section class="sec" id="s-7" data-n="7">
+<header class="sh"><span class="sn">7</span><h2>Consola: leer del teclado sin que pete</h2>
+<label class="chk"><input type="checkbox" data-n="7"> Repasado</label></header>
+<div class="sb"><p>Cópiala tal cual en <code>ui/Consola.java</code>. El Main la usa para pedir cada dato.</p>
+<pre><code class="language-java">package com.examen.ui;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Arrays;
+import java.util.Scanner;
+
+public class Consola {
+
+    private static final Scanner SC = new Scanner(System.in);
+    public static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;);
+
+    private Consola() {
+    }
+
+    public static String texto(String msg) {
+        System.out.print(msg);
+        return SC.nextLine().trim();
+    }
+
+    public static int entero(String msg) {
+        while (true) {
+            try {
+                return Integer.parseInt(texto(msg));
+            } catch (NumberFormatException e) {
+                System.out.println(&quot;  Escribe un número entero&quot;);
+            }
+        }
+    }
+
+    public static double decimal(String msg) {
+        while (true) {
+            try {
+                return Double.parseDouble(texto(msg).replace(',', '.'));   // acepta 19,99 y 19.99
+            } catch (NumberFormatException e) {
+                System.out.println(&quot;  Escribe un número (ej. 19.99)&quot;);
+            }
+        }
+    }
+
+    public static LocalDate fecha(String msg) {
+        while (true) {
+            try {
+                return LocalDate.parse(texto(msg + &quot; (dd/MM/yyyy): &quot;), FECHA);
+            } catch (DateTimeParseException e) {
+                System.out.println(&quot;  Fecha no válida&quot;);
+            }
+        }
+    }
+
+    // Uso: Genero g = Consola.opcionEnum(&quot;Género&quot;, Genero.class);
+    public static &lt;E extends Enum&lt;E&gt;&gt; E opcionEnum(String msg, Class&lt;E&gt; tipo) {
+        while (true) {
+            String t = texto(msg + &quot; &quot; + Arrays.toString(tipo.getEnumConstants()) + &quot;: &quot;).toUpperCase();
+            try {
+                return Enum.valueOf(tipo, t);
+            } catch (IllegalArgumentException e) {
+                System.out.println(&quot;  Valor no válido&quot;);
+            }
+        }
+    }
+
+    public static boolean confirmar(String msg) {
+        return texto(msg + &quot; (s/n): &quot;).equalsIgnoreCase(&quot;s&quot;);
+    }
+
+    // Para el menú: si escriben algo raro devuelve -1 (-&gt; &quot;Opción no válida&quot;)
+    public static int opcion() {
+        try {
+            return Integer.parseInt(texto(&quot;Opción: &quot;));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+}
+</code></pre>
+<ul>
+<li>Siempre <code>nextLine()</code> y convertir después. Si mezclas <code>nextInt()</code> con <code>nextLine()</code>, la siguiente lectura sale vacía.</li>
+<li>Consola solo comprueba el <strong>formato</strong> (que sea un número o una fecha). Las <strong>reglas</strong> (precio no negativo…) van en el service.</li>
+</ul>
+</div></section>
+<section class="sec" id="s-8" data-n="8">
+<header class="sh"><span class="sn">8</span><h2>Main con menú</h2>
+<label class="chk"><input type="checkbox" data-n="8"> Repasado</label></header>
+<div class="sb"><p>El mismo Main sirve para las tres tecnologías: solo cambia lo que hace <code>JuegoService.crear()</code>.</p>
+<pre><code class="language-java">package com.examen;
+
+import com.examen.model.Genero;
+import com.examen.model.Juego;
+import com.examen.service.JuegoService;
+import com.examen.ui.Consola;
+
+import java.time.LocalDate;
+import java.util.List;
+
+public class Main {
+
+    public static void main(String[] args) {
+        JuegoService service = JuegoService.crear();
+        int opcion;
+        do {
+            System.out.println(&quot;&quot;&quot;
+
+                    ===== TIENDA =====
+                    1. Listar todos
+                    2. Buscar por título
+                    3. Ver por id
+                    4. Alta
+                    5. Cambiar precio
+                    6. Eliminar
+                    7. Cuántos hay por género
+                    0. Salir&quot;&quot;&quot;);
+            opcion = Consola.opcion();
+            try {
+                switch (opcion) {
+                    case 1 -&gt; imprimir(service.listar());
+                    case 2 -&gt; imprimir(service.buscarPorTitulo(Consola.texto(&quot;Texto a buscar: &quot;)));
+                    case 3 -&gt; System.out.println(service.buscarPorId(Consola.entero(&quot;Id: &quot;)));
+                    case 4 -&gt; {
+                        String titulo = Consola.texto(&quot;Título: &quot;);
+                        Genero genero = Consola.opcionEnum(&quot;Género&quot;, Genero.class);
+                        double precio = Consola.decimal(&quot;Precio: &quot;);
+                        LocalDate fecha = Consola.fecha(&quot;Fecha de lanzamiento&quot;);
+                        int stock = Consola.entero(&quot;Stock: &quot;);
+                        Juego nuevo = service.alta(titulo, genero, precio, fecha, stock);
+                        System.out.println(&quot;Creado con id &quot; + nuevo.getId());
+                    }
+                    case 5 -&gt; {
+                        int id = Consola.entero(&quot;Id: &quot;);
+                        service.cambiarPrecio(id, Consola.decimal(&quot;Precio nuevo: &quot;));
+                        System.out.println(&quot;Precio actualizado&quot;);
+                    }
+                    case 6 -&gt; {
+                        int id = Consola.entero(&quot;Id: &quot;);
+                        if (Consola.confirmar(&quot;¿Seguro?&quot;)) {
+                            service.eliminar(id);
+                            System.out.println(&quot;Eliminado&quot;);
+                        }
+                    }
+                    case 7 -&gt; service.contarPorGenero().forEach((g, n) -&gt; System.out.println(g + &quot;: &quot; + n));
+                    case 0 -&gt; System.out.println(&quot;¡Hasta luego!&quot;);
+                    default -&gt; System.out.println(&quot;Opción no válida&quot;);
+                }
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                System.out.println(&quot;Error: &quot; + e.getMessage());         // reglas de las HU
+            } catch (RuntimeException e) {
+                System.out.println(&quot;Error de datos: &quot; + e.getMessage()); // fichero / BD
+            }
+        } while (opcion != 0);
+        // Hibernate: HibernateUtil.cerrar();   JDBC con Hikari: DatabaseConfig.cerrar();
+    }
+
+    private static void imprimir(List&lt;Juego&gt; juegos) {
+        if (juegos.isEmpty()) {
+            System.out.println(&quot;No hay resultados&quot;);
+        } else {
+            juegos.forEach(System.out::println);
+        }
+    }
+}
+</code></pre>
+<ul>
+<li>El <code>try/catch</code> va <strong>dentro</strong> del bucle: si una opción falla, se muestra el error y el menú sigue.</li>
+<li>Orden de los <code>catch</code>: primero las concretas, después <code>RuntimeException</code>. Al revés no compila.</li>
+<li>Si la HU da un mensaje exacto («Juego creado con id 7»), cópialo <strong>literal</strong>.</li>
+</ul>
+</div></section>
+<section class="sec" id="s-9" data-n="9">
+<header class="sh"><span class="sn">9</span><h2>Service: validar y lanzar excepciones</h2>
+<label class="chk"><input type="checkbox" data-n="9"> Repasado</label></header>
+<div class="sb"><pre><code class="language-java">// Juntar TODOS los errores y lanzarlos a la vez (&quot;el título es obligatorio; el precio...&quot;)
+private void validar(String titulo, double precio, LocalDate fecha, int stock) {
+    List&lt;String&gt; errores = new ArrayList&lt;&gt;();
+    if (titulo == null || titulo.isBlank()) errores.add(&quot;el título es obligatorio&quot;);
+    if (titulo != null &amp;&amp; titulo.length() &gt; 100) errores.add(&quot;el título no puede pasar de 100 caracteres&quot;);
+    if (precio &lt; 0) errores.add(&quot;el precio no puede ser negativo&quot;);
+    if (stock &lt; 0) errores.add(&quot;el stock no puede ser negativo&quot;);
+    if (fecha == null) errores.add(&quot;la fecha es obligatoria&quot;);
+    else if (fecha.isAfter(LocalDate.now())) errores.add(&quot;la fecha no puede ser futura&quot;);
+    if (!errores.isEmpty()) {
+        throw new IllegalArgumentException(String.join(&quot;; &quot;, errores));
+    }
+}
+
+// Otros formatos frecuentes
+boolean emailOk    = email != null &amp;&amp; email.matches(&quot;^[\\w.+-]+@[\\w-]+\\.[\\w.]+$&quot;);
+boolean telefonoOk = telefono != null &amp;&amp; telefono.matches(&quot;\\d{9}&quot;);          // 9 dígitos
+boolean dniOk      = dni != null &amp;&amp; dni.matches(&quot;\\d{8}[A-Za-z]&quot;);             // 8 números + letra
+boolean enRango    = nota &gt;= 0 &amp;&amp; nota &lt;= 10;
+boolean mayorEdad  = Period.between(fechaNacimiento, LocalDate.now()).getYears() &gt;= 18;
+</code></pre>
+<p><strong>Comprobar que existe</strong> (el patrón más repetido del service):</p>
+<pre><code class="language-java">public Juego buscarPorId(int id) {
+    return dao.buscarPorId(id)
+            .orElseThrow(() -&gt; new IllegalStateException(&quot;No existe el juego &quot; + id));
+}
+
+public void eliminar(int id) {
+    if (!dao.eliminar(id)) {                       // el DAO devuelve false si no existía
+        throw new IllegalStateException(&quot;No existe el juego &quot; + id);
+    }
+}
+</code></pre>
+<blockquote>
+<p>El service <strong>no imprime nunca</strong>: lanza la excepción con el mensaje y el <code>catch</code> del Main hace el <code>println(&quot;Error: &quot; + e.getMessage())</code>.</p>
+</blockquote>
+</div></section>
+<section class="sec" id="s-10" data-n="10">
+<header class="sh"><span class="sn">10</span><h2>Streams: la frase de la HU → el código</h2>
+<label class="chk"><input type="checkbox" data-n="10"> Repasado</label></header>
+<div class="sb"><pre><code class="language-java">// &quot;los de género RPG&quot;
+List&lt;Juego&gt; rpg = juegos.stream().filter(j -&gt; j.getGenero() == Genero.RPG).toList();
+
+// &quot;con stock&quot; / &quot;agotados&quot;
+List&lt;Juego&gt; agotados = juegos.stream().filter(j -&gt; j.getStock() == 0).toList();
+
+// &quot;ordenados por precio de mayor a menor&quot; (y a igual precio, por título)
+List&lt;Juego&gt; ordenados = juegos.stream()
+        .sorted(Comparator.comparingDouble(Juego::getPrecio).reversed()
+                .thenComparing(Juego::getTitulo))
+        .toList();
+
+// &quot;los 3 más caros&quot;
+List&lt;Juego&gt; top3 = juegos.stream()
+        .sorted(Comparator.comparingDouble(Juego::getPrecio).reversed())
+        .limit(3)
+        .toList();
+
+// &quot;solo los títulos&quot;
+List&lt;String&gt; titulos = juegos.stream().map(Juego::getTitulo).toList();
+
+// &quot;el más caro&quot; (puede no haber ninguno -&gt; Optional)
+Optional&lt;Juego&gt; masCaro = juegos.stream().max(Comparator.comparingDouble(Juego::getPrecio));
+
+// &quot;cuántos hay de RPG&quot;
+long cuantos = juegos.stream().filter(j -&gt; j.getGenero() == Genero.RPG).count();
+
+// &quot;precio medio&quot;
+double media = juegos.stream().mapToDouble(Juego::getPrecio).average().orElse(0);
+
+// &quot;valor total del stock&quot;
+double total = juegos.stream().mapToDouble(j -&gt; j.getPrecio() * j.getStock()).sum();
+
+// &quot;¿hay alguno agotado?&quot; / &quot;¿todos tienen stock?&quot;
+boolean hayAgotados = juegos.stream().anyMatch(j -&gt; j.getStock() == 0);
+boolean todosConStock = juegos.stream().allMatch(j -&gt; j.getStock() &gt; 0);
+
+// &quot;cuántos hay de cada género&quot;           -&gt; Map&lt;Genero, Long&gt;
+Map&lt;Genero, Long&gt; porGenero = juegos.stream()
+        .collect(Collectors.groupingBy(Juego::getGenero, Collectors.counting()));
+
+// &quot;los juegos de cada género&quot;            -&gt; Map&lt;Genero, List&lt;Juego&gt;&gt;
+Map&lt;Genero, List&lt;Juego&gt;&gt; listaPorGenero = juegos.stream()
+        .collect(Collectors.groupingBy(Juego::getGenero));
+
+// &quot;stock total por género&quot;               -&gt; Map&lt;Genero, Integer&gt;
+Map&lt;Genero, Integer&gt; stockPorGenero = juegos.stream()
+        .collect(Collectors.groupingBy(Juego::getGenero, Collectors.summingInt(Juego::getStock)));
+
+// &quot;precio medio por género&quot;              -&gt; Map&lt;Genero, Double&gt;
+Map&lt;Genero, Double&gt; mediaPorGenero = juegos.stream()
+        .collect(Collectors.groupingBy(Juego::getGenero, Collectors.averagingDouble(Juego::getPrecio)));
+
+// &quot;con stock y sin stock&quot;                -&gt; Map&lt;Boolean, List&lt;Juego&gt;&gt;
+Map&lt;Boolean, List&lt;Juego&gt;&gt; partidos = juegos.stream()
+        .collect(Collectors.partitioningBy(j -&gt; j.getStock() &gt; 0));
+
+// &quot;títulos separados por comas&quot;
+String lista = juegos.stream().map(Juego::getTitulo).collect(Collectors.joining(&quot;, &quot;));
+
+// Mapa ORDENADO (por clave): TreeMap como 2º argumento de groupingBy
+Map&lt;Genero, Long&gt; ordenado = juegos.stream()
+        .collect(Collectors.groupingBy(Juego::getGenero, TreeMap::new, Collectors.counting()));
+</code></pre>
+<ul>
+<li><code>filter</code> = WHERE · <code>sorted</code> = ORDER BY · <code>limit</code> = LIMIT · <code>map</code> = quedarte con un campo · <code>groupingBy</code> = GROUP BY.</li>
+<li><code>toList()</code> da una lista <strong>inmutable</strong>: si luego vas a añadir o quitar, <code>new ArrayList&lt;&gt;(...)</code>.</li>
+<li>Imprimir un mapa: <code>mapa.forEach((clave, valor) -&gt; System.out.println(clave + &quot;: &quot; + valor));</code></li>
+</ul>
+</div></section>
+<section class="sec" id="s-11" data-n="11">
+<header class="sh"><span class="sn">11</span><h2>Optional, fechas y salida en columnas</h2>
+<label class="chk"><input type="checkbox" data-n="11"> Repasado</label></header>
+<div class="sb"><p><strong>Optional</strong> (cuando algo puede no encontrarse):</p>
+<pre><code class="language-java">Optional&lt;Juego&gt; op = dao.buscarPorId(id);
+
+Juego j1 = op.orElseThrow(() -&gt; new IllegalStateException(&quot;No existe el juego &quot; + id));  // la más usada en el service
+Juego j2 = op.orElse(null);                                  // null si no hay
+op.ifPresent(j -&gt; System.out.println(j));                     // solo si hay
+op.ifPresentOrElse(System.out::println, () -&gt; System.out.println(&quot;No encontrado&quot;));
+String titulo = op.map(Juego::getTitulo).orElse(&quot;(sin título)&quot;);   // transformar el contenido
+
+boolean existe = op.isPresent();                              // isEmpty() al revés
+// Crear: Optional.of(x) (x no null) · Optional.ofNullable(x) (puede ser null) · Optional.empty()
+</code></pre>
+<p><strong>Fechas</strong> (<code>java.time</code>):</p>
+<pre><code class="language-java">DateTimeFormatter F = DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;);   // MM = mes, mm = minutos
+
+LocalDate hoy = LocalDate.now();
+LocalDate f1 = LocalDate.parse(&quot;11/12/2026&quot;, F);           // texto -&gt; fecha (DateTimeParseException si mal)
+LocalDate f2 = LocalDate.parse(&quot;2026-12-11&quot;);              // formato ISO: sin formateador
+LocalDate f3 = LocalDate.of(2026, 12, 11);
+String texto = f1.format(F);                               // fecha -&gt; &quot;11/12/2026&quot;
+
+boolean futura = f1.isAfter(hoy);                          // isBefore, isEqual
+LocalDate dentroDe15 = hoy.plusDays(15);                   // plusWeeks, plusMonths, minusDays...
+long dias = ChronoUnit.DAYS.between(f3, hoy);              // días entre dos fechas (negativo si f3 &gt; hoy)
+int edad = Period.between(LocalDate.of(2004, 3, 1), hoy).getYears();
+boolean esteAnio = f1.getYear() == hoy.getYear();
+
+// Fecha y hora
+LocalDateTime ahora = LocalDateTime.now();
+String marca = ahora.format(DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy HH:mm&quot;));
+</code></pre>
+<p><strong>Imprimir en columnas:</strong></p>
+<pre><code class="language-java">System.out.printf(&quot;%-4s %-25s %10s%n&quot;, &quot;ID&quot;, &quot;TÍTULO&quot;, &quot;PRECIO&quot;);
+System.out.println(&quot;-&quot;.repeat(41));
+for (Juego j : juegos) {
+    System.out.printf(Locale.ROOT, &quot;%-4d %-25s %9.2f€%n&quot;, j.getId(), j.getTitulo(), j.getPrecio());
+}
+// %d entero · %s texto · %.2f decimal con 2 · %-10s izquierda en 10 · %10s derecha en 10 · %n salto de línea
+// %05d -&gt; 00042 · %,.2f -&gt; 1,234.50 (con Locale.ROOT)
+</code></pre>
+<p><strong>Colecciones:</strong></p>
+<pre><code class="language-java">List&lt;Juego&gt; lista = new ArrayList&lt;&gt;();             // ordenada, admite repetidos
+lista.add(j);  lista.get(0);  lista.size();  lista.isEmpty();
+lista.removeIf(x -&gt; x.getStock() == 0);            // borrar mientras &quot;recorres&quot; (sin ConcurrentModificationException)
+lista.sort(Comparator.comparing(Juego::getTitulo));
+
+List&lt;String&gt; fija = List.of(&quot;a&quot;, &quot;b&quot;);             // INMUTABLE: add/remove -&gt; UnsupportedOperationException
+List&lt;String&gt; modificable = new ArrayList&lt;&gt;(List.of(&quot;a&quot;, &quot;b&quot;));
+
+Map&lt;String, Integer&gt; stockPorTitulo = new HashMap&lt;&gt;();   // sin orden · TreeMap: ordenado por clave · LinkedHashMap: orden de inserción
+stockPorTitulo.put(&quot;Zelda&quot;, 10);
+stockPorTitulo.getOrDefault(&quot;Mario&quot;, 0);
+stockPorTitulo.merge(&quot;Zelda&quot;, 5, Integer::sum);    // suma 5 a lo que hubiera (o pone 5 si no había)
+for (Map.Entry&lt;String, Integer&gt; e : stockPorTitulo.entrySet()) {
+    System.out.println(e.getKey() + &quot; -&gt; &quot; + e.getValue());
+}
+
+Set&lt;String&gt; generosVistos = new HashSet&lt;&gt;();       // sin repetidos · TreeSet: ordenado · LinkedHashSet: orden de inserción
+boolean nuevo = generosVistos.add(&quot;RPG&quot;);          // false si ya estaba
+
+// Recorrer y borrar a la antigua (Iterator)
+Iterator&lt;Juego&gt; it = lista.iterator();
+while (it.hasNext()) {
+    if (it.next().getPrecio() &gt; 100) it.remove();
+}
+</code></pre>
+</div></section>
+<section class="sec" id="s-12" data-n="12">
+<header class="sh"><span class="sn">12</span><h2>Rutas y Files: leer, escribir, comprobar</h2>
+<label class="chk"><input type="checkbox" data-n="12"> Repasado</label></header>
+<div class="sb"><table>
+<thead>
+<tr>
+<th>Quiero…</th>
+<th>Código</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Una ruta</td>
+<td><code>Path ruta = Path.of(&quot;data&quot;, &quot;juegos.csv&quot;);</code> (relativa a la raíz del proyecto)</td>
+</tr>
+<tr>
+<td>¿Existe?</td>
+<td><code>Files.exists(ruta)</code></td>
+</tr>
+<tr>
+<td>Crear la carpeta</td>
+<td><code>Files.createDirectories(ruta.getParent());</code></td>
+</tr>
+<tr>
+<td>Leer todas las líneas</td>
+<td><code>List&lt;String&gt; lineas = Files.readAllLines(ruta);</code></td>
+</tr>
+<tr>
+<td>Leer todo el texto</td>
+<td><code>String texto = Files.readString(ruta);</code></td>
+</tr>
+<tr>
+<td>Escribir (sobrescribe)</td>
+<td><code>Files.write(ruta, lineas);</code></td>
+</tr>
+<tr>
+<td>Añadir al final</td>
+<td><code>Files.write(ruta, lineas, StandardOpenOption.CREATE, StandardOpenOption.APPEND);</code></td>
+</tr>
+<tr>
+<td>Borrar</td>
+<td><code>Files.deleteIfExists(ruta);</code></td>
+</tr>
+<tr>
+<td>Listar una carpeta</td>
+<td><code>try (Stream&lt;Path&gt; s = Files.list(Path.of(&quot;data&quot;))) { s.forEach(System.out::println); }</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>El DAO de ficheros solo tiene dos métodos</strong> (vale para CSV, JSON, XML y binario):</p>
+<pre><code class="language-java">package com.examen.dao;
+
+import com.examen.model.Juego;
+
+import java.util.List;
+
+public interface JuegoDAO {
+
+    List&lt;Juego&gt; leerTodos();                 // si el fichero no existe: lista vacía
+
+    void guardarTodos(List&lt;Juego&gt; juegos);   // sobrescribe el fichero entero
+}
+</code></pre>
+<blockquote>
+<p><strong>¿Dónde va el fichero?</strong> En <code>data/</code> <strong>al lado del <code>pom.xml</code></strong>, no dentro de <code>src</code>. Para ver dónde lo busca: <code>System.out.println(ruta.toAbsolutePath());</code></p>
+</blockquote>
+<p><strong>Texto vs binario:</strong> <code>Reader</code>/<code>Writer</code> (y <code>BufferedReader</code>, <code>Files.readAllLines</code>) para texto; <code>InputStream</code>/<code>OutputStream</code> (y <code>ObjectOutputStream</code>) para bytes.</p>
+</div></section>
+<section class="sec" id="s-13" data-n="13">
+<header class="sh"><span class="sn">13</span><h2>CSV a mano</h2>
+<label class="chk"><input type="checkbox" data-n="13"> Repasado</label></header>
+<div class="sb"><p><strong>Ejemplo completo:</strong> <code>proyectos/2-ficheros</code> (<code>ContactoCsvDAO.java</code>)</p>
+<pre><code class="language-java">package com.examen.dao;
+
+import com.examen.model.Genero;
+import com.examen.model.Juego;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+public class JuegoCsvDAO implements JuegoDAO {
+
+    private static final String SEP = &quot;;&quot;;
+    private static final String CABECERA = &quot;id;titulo;genero;precio;fechaLanzamiento;stock&quot;;
+
+    private final Path ruta;
+
+    public JuegoCsvDAO(Path ruta) {
+        this.ruta = ruta;
+    }
+
+    @Override
+    public List&lt;Juego&gt; leerTodos() {
+        List&lt;Juego&gt; lista = new ArrayList&lt;&gt;();
+        if (!Files.exists(ruta)) {
+            return lista;
+        }
+        try {
+            List&lt;String&gt; lineas = Files.readAllLines(ruta, StandardCharsets.UTF_8);
+            for (int i = 1; i &lt; lineas.size(); i++) {               // i = 1: salta la cabecera
+                String linea = lineas.get(i).trim();
+                if (linea.isEmpty()) {
+                    continue;
+                }
+                String[] p = linea.split(SEP, -1);                  // -1: conserva campos vacíos
+                lista.add(new Juego(
+                        Integer.parseInt(p[0]),
+                        p[1],
+                        Genero.valueOf(p[2]),
+                        Double.parseDouble(p[3]),
+                        LocalDate.parse(p[4]),                       // formato ISO: 2026-12-11
+                        Integer.parseInt(p[5])));
+            }
+            return lista;
+        } catch (IOException e) {
+            throw new PersistenciaException(&quot;No se pudo leer &quot; + ruta, e);
+        }
+    }
+
+    @Override
+    public void guardarTodos(List&lt;Juego&gt; juegos) {
+        List&lt;String&gt; lineas = new ArrayList&lt;&gt;();
+        lineas.add(CABECERA);
+        for (Juego j : juegos) {
+            lineas.add(String.join(SEP,
+                    String.valueOf(j.getId()),
+                    j.getTitulo(),
+                    j.getGenero().name(),
+                    String.valueOf(j.getPrecio()),                   // 19.99 (siempre con punto)
+                    j.getFechaLanzamiento().toString(),              // 2026-12-11
+                    String.valueOf(j.getStock())));
+        }
+        try {
+            if (ruta.getParent() != null) {
+                Files.createDirectories(ruta.getParent());          // crea data/ si no existe
+            }
+            Files.write(ruta, lineas, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new PersistenciaException(&quot;No se pudo guardar &quot; + ruta, e);
+        }
+    }
+}
+</code></pre>
+<ul>
+<li><code>i = 1</code> en el <code>for</code>: la línea 0 es la cabecera.</li>
+<li><code>split(&quot;;&quot;, -1)</code>: el <code>-1</code> conserva los campos vacíos del final.</li>
+<li>Fechas en ISO (<code>2026-12-11</code>): se escriben con <code>toString()</code> y se leen con <code>LocalDate.parse</code> sin formateador.</li>
+</ul>
+</div></section>
+<section class="sec" id="s-14" data-n="14">
+<header class="sh"><span class="sn">14</span><h2>JSON con Jackson</h2>
+<label class="chk"><input type="checkbox" data-n="14"> Repasado</label></header>
+<div class="sb"><p><strong>Dependencias</strong> (en el <code>pom.xml</code>, y <em>Reload Maven</em>):</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;com.fasterxml.jackson.core&lt;/groupId&gt;
+    &lt;artifactId&gt;jackson-databind&lt;/artifactId&gt;
+    &lt;version&gt;2.18.2&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;com.fasterxml.jackson.datatype&lt;/groupId&gt;
+    &lt;artifactId&gt;jackson-datatype-jsr310&lt;/artifactId&gt;
+    &lt;version&gt;2.18.2&lt;/version&gt;
+&lt;/dependency&gt;
+</code></pre>
+<pre><code class="language-java">package com.examen.dao;
+
+import com.examen.model.Juego;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+public class JuegoJsonDAO implements JuegoDAO {
+
+    private final Path ruta;
+    private final ObjectMapper mapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule())                       // LocalDate
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)    // &quot;2026-12-11&quot; y no [2026,12,11]
+            .enable(SerializationFeature.INDENT_OUTPUT);                // JSON bonito, con saltos de línea
+
+    public JuegoJsonDAO(Path ruta) {
+        this.ruta = ruta;
+    }
+
+    @Override
+    public List&lt;Juego&gt; leerTodos() {
+        if (!Files.exists(ruta)) {
+            return new ArrayList&lt;&gt;();
+        }
+        try {
+            return mapper.readValue(ruta.toFile(), new TypeReference&lt;List&lt;Juego&gt;&gt;() { });
+        } catch (IOException e) {
+            throw new PersistenciaException(&quot;No se pudo leer &quot; + ruta, e);
+        }
+    }
+
+    @Override
+    public void guardarTodos(List&lt;Juego&gt; juegos) {
+        try {
+            if (ruta.getParent() != null) {
+                Files.createDirectories(ruta.getParent());
+            }
+            mapper.writeValue(ruta.toFile(), juegos);
+        } catch (IOException e) {
+            throw new PersistenciaException(&quot;No se pudo guardar &quot; + ruta, e);
+        }
+    }
+}
+</code></pre>
+<p><strong>Anotaciones</strong> (si el JSON tiene otros nombres o formatos):</p>
+<pre><code class="language-java">@JsonPropertyOrder({&quot;id&quot;, &quot;titulo&quot;, &quot;precio&quot;})        // orden de los campos en el JSON
+@JsonIgnoreProperties(ignoreUnknown = true)           // no fallar si el JSON trae campos de más
+public class Juego {
+
+    @JsonProperty(&quot;nombre&quot;)                           // en el JSON se llama &quot;nombre&quot;
+    private String titulo;
+
+    @JsonFormat(pattern = &quot;dd/MM/yyyy&quot;)               // &quot;11/12/2026&quot; en vez de &quot;2026-12-11&quot;
+    private LocalDate fechaLanzamiento;
+
+    @JsonIgnore                                       // no se escribe ni se lee
+    private double precioConIva;
+
+    // ... (constructor vacío, getters y setters igual que siempre)
+}
+</code></pre>
+<ul>
+<li><code>TypeReference&lt;List&lt;Juego&gt;&gt;</code>: sin él, Jackson no sabe que la lista es <strong>de Juego</strong> y da <code>LinkedHashMap</code>.</li>
+<li><code>JavaTimeModule</code>: sin él, <code>LocalDate</code> da error al escribir.</li>
+</ul>
+</div></section>
+<section class="sec" id="s-15" data-n="15">
+<header class="sh"><span class="sn">15</span><h2>XML con Jackson</h2>
+<label class="chk"><input type="checkbox" data-n="15"> Repasado</label></header>
+<div class="sb"><p>Dependencia extra: <code>com.fasterxml.jackson.dataformat:jackson-dataformat-xml</code> (misma versión).</p>
+<pre><code class="language-java">package com.examen.dao;
+
+import com.examen.model.Juego;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.dataformat.xml.XmlMapper;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+public class JuegoXmlDAO implements JuegoDAO {
+
+    /*  &lt;juegos&gt;
+     *      &lt;juego&gt; &lt;id&gt;1&lt;/id&gt; &lt;titulo&gt;Zelda&lt;/titulo&gt; ... &lt;/juego&gt;
+     *      &lt;juego&gt; ... &lt;/juego&gt;
+     *  &lt;/juegos&gt;                                                    */
+    @JacksonXmlRootElement(localName = &quot;juegos&quot;)
+    public static class Catalogo {
+        @JacksonXmlElementWrapper(useWrapping = false)   // sin una etiqueta extra alrededor de la lista
+        @JacksonXmlProperty(localName = &quot;juego&quot;)         // cada elemento se llama &lt;juego&gt;
+        private List&lt;Juego&gt; juegos = new ArrayList&lt;&gt;();
+
+        public Catalogo() { }
+        public Catalogo(List&lt;Juego&gt; juegos) { this.juegos = juegos; }
+        public List&lt;Juego&gt; getJuegos() { return juegos; }
+        public void setJuegos(List&lt;Juego&gt; juegos) { this.juegos = juegos; }
+    }
+
+    private final Path ruta;
+    private final XmlMapper mapper;
+
+    public JuegoXmlDAO(Path ruta) {
+        this.ruta = ruta;
+        this.mapper = new XmlMapper();
+        mapper.registerModule(new JavaTimeModule());
+        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        mapper.enable(SerializationFeature.INDENT_OUTPUT);
+    }
+
+    @Override
+    public List&lt;Juego&gt; leerTodos() {
+        if (!Files.exists(ruta)) {
+            return new ArrayList&lt;&gt;();
+        }
+        try {
+            List&lt;Juego&gt; lista = mapper.readValue(ruta.toFile(), Catalogo.class).getJuegos();
+            return lista == null ? new ArrayList&lt;&gt;() : new ArrayList&lt;&gt;(lista);
+        } catch (IOException e) {
+            throw new PersistenciaException(&quot;No se pudo leer &quot; + ruta, e);
+        }
+    }
+
+    @Override
+    public void guardarTodos(List&lt;Juego&gt; juegos) {
+        try {
+            if (ruta.getParent() != null) {
+                Files.createDirectories(ruta.getParent());
+            }
+            mapper.writeValue(ruta.toFile(), new Catalogo(juegos));
+        } catch (IOException e) {
+            throw new PersistenciaException(&quot;No se pudo guardar &quot; + ruta, e);
+        }
+    }
+}
+</code></pre>
+<blockquote>
+<p>Un XML necesita <strong>un único elemento raíz</strong>: por eso la lista va dentro de un objeto <code>Catalogo</code>.</p>
+</blockquote>
+</div></section>
+<section class="sec" id="s-16" data-n="16">
+<header class="sh"><span class="sn">16</span><h2>Binario: serialización con ObjectStreams</h2>
+<label class="chk"><input type="checkbox" data-n="16"> Repasado</label></header>
+<div class="sb"><pre><code class="language-java">package com.examen.dao;
+
+import com.examen.model.Juego;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+public class JuegoBinDAO implements JuegoDAO {
+
+    private final Path ruta;
+
+    public JuegoBinDAO(Path ruta) {
+        this.ruta = ruta;
+    }
+
+    @Override
+    @SuppressWarnings(&quot;unchecked&quot;)
+    public List&lt;Juego&gt; leerTodos() {
+        if (!Files.exists(ruta)) {
+            return new ArrayList&lt;&gt;();
+        }
+        try (ObjectInputStream in = new ObjectInputStream(new BufferedInputStream(Files.newInputStream(ruta)))) {
+            return (List&lt;Juego&gt;) in.readObject();
+        } catch (IOException | ClassNotFoundException e) {
+            throw new PersistenciaException(&quot;No se pudo leer &quot; + ruta, e);
+        }
+    }
+
+    @Override
+    public void guardarTodos(List&lt;Juego&gt; juegos) {
+        try {
+            if (ruta.getParent() != null) {
+                Files.createDirectories(ruta.getParent());
+            }
+            try (ObjectOutputStream out = new ObjectOutputStream(new BufferedOutputStream(Files.newOutputStream(ruta)))) {
+                out.writeObject(new ArrayList&lt;&gt;(juegos));     // ArrayList es Serializable; List.of() no siempre
+            }
+        } catch (IOException e) {
+            throw new PersistenciaException(&quot;No se pudo guardar &quot; + ruta, e);
+        }
+    }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Palabra</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>implements Serializable</code></td>
+<td>Permite guardar el objeto en binario (la clase <strong>y</strong> sus atributos)</td>
+</tr>
+<tr>
+<td><code>transient</code></td>
+<td>Ese atributo <strong>no</strong> se guarda (al leer vale null / 0)</td>
+</tr>
+<tr>
+<td><code>serialVersionUID</code></td>
+<td>«Versión» de la clase; si cambia → <code>InvalidClassException</code> al leer</td>
+</tr>
+<tr>
+<td><code>@JsonIgnore</code></td>
+<td>Esto es de <strong>Jackson</strong>, no tiene nada que ver con el binario</td>
+</tr>
+</tbody>
+</table>
+</div></section>
+<section class="sec" id="s-17" data-n="17">
+<header class="sh"><span class="sn">17</span><h2>Service con ficheros e importar «todo o nada»</h2>
+<label class="chk"><input type="checkbox" data-n="17"> Repasado</label></header>
+<div class="sb"><p><strong>Ejemplo completo:</strong> <code>proyectos/2-ficheros</code> (<code>ContactoService.java</code>)</p>
+<p>Con ficheros, cada operación <strong>lee la lista, la cambia y la vuelve a guardar</strong>. El id nuevo lo calculas tú:</p>
+<pre><code class="language-java">int nuevoId = juegos.stream().mapToInt(Juego::getId).max().orElse(0) + 1;
+</code></pre>
+<p><strong>Importar un CSV: si una línea está mal, no se importa ninguna</strong></p>
+<pre><code class="language-java">// ---------- service/ResultadoImportacion.java ----------
+public record ResultadoImportacion(int importados, List&lt;String&gt; errores) {
+    public boolean ok() { return errores.isEmpty(); }
+}
+
+// ---------- en JuegoService ----------
+public ResultadoImportacion importarCsv(Path fichero) {
+    List&lt;String&gt; lineas;
+    try {
+        lineas = Files.readAllLines(fichero);
+    } catch (IOException e) {
+        throw new IllegalArgumentException(&quot;No se puede leer &quot; + fichero);
+    }
+    List&lt;Juego&gt; actuales = new ArrayList&lt;&gt;(dao.leerTodos());
+    int siguienteId = actuales.stream().mapToInt(Juego::getId).max().orElse(0) + 1;
+
+    List&lt;Juego&gt; nuevos = new ArrayList&lt;&gt;();
+    List&lt;String&gt; errores = new ArrayList&lt;&gt;();
+
+    for (int i = 1; i &lt; lineas.size(); i++) {             // 0 = cabecera
+        int numLinea = i + 1;                             // como lo ve el usuario en el editor
+        String linea = lineas.get(i).trim();
+        if (linea.isEmpty()) continue;
+        String[] p = linea.split(&quot;;&quot;, -1);
+        try {
+            if (p.length != 5) throw new IllegalArgumentException(&quot;tiene &quot; + p.length + &quot; campos y deben ser 5&quot;);
+            String titulo = p[0].trim();
+            Genero genero;
+            try {
+                genero = Genero.valueOf(p[1].trim().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException(&quot;género no válido (&quot; + p[1].trim() + &quot;)&quot;);
+            }
+            double precio = Double.parseDouble(p[2].trim());
+            LocalDate fecha = LocalDate.parse(p[3].trim());
+            int stock = Integer.parseInt(p[4].trim());
+            validar(titulo, precio, fecha, stock);         // las mismas reglas que el alta
+            nuevos.add(new Juego(siguienteId++, titulo, genero, precio, fecha, stock));
+        } catch (NumberFormatException e) {
+            errores.add(&quot;Línea &quot; + numLinea + &quot;: número no válido&quot;);
+        } catch (DateTimeParseException e) {
+            errores.add(&quot;Línea &quot; + numLinea + &quot;: fecha no válida&quot;);
+        } catch (IllegalArgumentException e) {            // valueOf del enum y validar()
+            errores.add(&quot;Línea &quot; + numLinea + &quot;: &quot; + e.getMessage());
+        }
+    }
+
+    if (!errores.isEmpty()) {
+        return new ResultadoImportacion(0, errores);      // NADA se guarda
+    }
+    actuales.addAll(nuevos);
+    dao.guardarTodos(actuales);
+    return new ResultadoImportacion(nuevos.size(), List.of());
+}
+
+// ---------- en el Main ----------
+// ResultadoImportacion r = service.importarCsv(Path.of(Consola.texto(&quot;Fichero: &quot;)));
+// if (r.ok()) System.out.println(&quot;Importados: &quot; + r.importados());
+// else r.errores().forEach(System.out::println);
+</code></pre>
+<blockquote>
+<p>Con ficheros no hay rollback: la única forma de no dejar el fichero a medias es <strong>revisar todas las líneas antes de escribir nada</strong>. Con BD se hace con una transacción (apartado 21).</p>
+</blockquote>
+<p><strong>Elegir el formato con <code>config.properties</code></strong> (patrón Factory):</p>
+<pre><code class="language-java">// config.properties (en la raíz del proyecto):
+//   formato=json
+//   ruta=data/juegos.json
+
+public static JuegoService crear() {
+    Properties cfg = new Properties();
+    try (Reader r = Files.newBufferedReader(Path.of(&quot;config.properties&quot;))) {
+        cfg.load(r);
+    } catch (IOException e) {
+        throw new PersistenciaException(&quot;Falta config.properties&quot;, e);
+    }
+    Path ruta = Path.of(cfg.getProperty(&quot;ruta&quot;, &quot;data/juegos.json&quot;));   // 2º argumento = valor por defecto
+    JuegoDAO dao = switch (cfg.getProperty(&quot;formato&quot;, &quot;json&quot;).toLowerCase()) {
+        case &quot;csv&quot; -&gt; new JuegoCsvDAO(ruta);
+        case &quot;xml&quot; -&gt; new JuegoXmlDAO(ruta);
+        case &quot;bin&quot; -&gt; new JuegoBinDAO(ruta);
+        default -&gt; new JuegoJsonDAO(ruta);
+    };
+    return new JuegoService(dao);
+}
+</code></pre>
+</div></section>
+<section class="sec" id="s-18" data-n="18">
+<header class="sh"><span class="sn">18</span><h2>Docker, schema.sql y conexión</h2>
+<label class="chk"><input type="checkbox" data-n="18"> Repasado</label></header>
+<div class="sb"><p><strong>Ejemplo completo:</strong> <code>proyectos/3-jdbc</code></p>
+<p><strong>1) MySQL con Docker:</strong></p>
+<pre><code class="language-yaml">services:
+  mysql:
+    image: mysql:8.4
+    container_name: mysql-tienda
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: tienda
+      MYSQL_USER: dam
+      MYSQL_PASSWORD: dam
+    ports:
+      - &quot;3306:3306&quot;          # PC:contenedor. Si el 3306 está ocupado: &quot;3307:3306&quot; y cambia la URL
+    volumes:
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql   # se ejecuta SOLO la 1ª vez
+      - datos:/var/lib/mysql
+volumes:
+  datos:
+</code></pre>
+<p><strong>2) Las tablas</strong> (si no te dan la BD hecha):</p>
+<pre><code class="language-sql">CREATE TABLE estudio (
+    id      INT AUTO_INCREMENT PRIMARY KEY,
+    nombre  VARCHAR(80) NOT NULL UNIQUE,
+    pais    VARCHAR(50)
+);
+
+CREATE TABLE juego (
+    id                 INT AUTO_INCREMENT PRIMARY KEY,
+    titulo             VARCHAR(100) NOT NULL UNIQUE,
+    genero             VARCHAR(20)  NOT NULL,
+    precio             DOUBLE       NOT NULL CHECK (precio &gt;= 0),
+    fecha_lanzamiento  DATE,
+    stock              INT          NOT NULL DEFAULT 0,
+    estudio_id         INT,
+    CONSTRAINT fk_juego_estudio FOREIGN KEY (estudio_id) REFERENCES estudio(id)
+);
+
+CREATE TABLE venta (
+    id        INT AUTO_INCREMENT PRIMARY KEY,
+    juego_id  INT NOT NULL,
+    cantidad  INT NOT NULL,
+    fecha     DATE NOT NULL,
+    FOREIGN KEY (juego_id) REFERENCES juego(id)
+);
+
+INSERT INTO estudio (nombre, pais) VALUES ('Nintendo', 'Japón'), ('FromSoftware', 'Japón'), ('Ubisoft', 'Francia');
+
+INSERT INTO juego (titulo, genero, precio, fecha_lanzamiento, stock, estudio_id) VALUES
+    ('Zelda: Tears of the Kingdom', 'AVENTURA', 59.99, '2023-05-12', 10, 1),
+    ('Elden Ring',                  'RPG',      49.99, '2022-02-25',  4, 2),
+    ('Mario Kart 8',                'DEPORTES', 39.99, '2017-04-28',  0, 1),
+    ('Assassin''s Creed Mirage',    'ACCION',   29.99, '2023-10-05',  7, 3);
+</code></pre>
+<p><strong>3) Las credenciales fuera del código:</strong></p>
+<pre><code class="language-ini">db.url=jdbc:mysql://localhost:3306/tienda
+db.user=dam
+db.password=dam
+</code></pre>
+<p><strong>4) La conexión.</strong> La forma simple (<code>DriverManager</code>):</p>
+<pre><code class="language-java">package com.examen.config;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+
+public class ConexionBD {
+
+    private static final String URL = &quot;jdbc:mysql://localhost:3306/tienda&quot;;
+    private static final String USER = &quot;dam&quot;;
+    private static final String PASS = System.getenv().getOrDefault(&quot;DB_PASSWORD&quot;, &quot;dam&quot;);
+
+    private ConexionBD() {
+    }
+
+    // Cada llamada abre una conexión NUEVA: hay que cerrarla (try-with-resources)
+    public static Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(URL, USER, PASS);
+    }
+}
+</code></pre>
+<p>La forma con pool (<code>DataSource</code> + HikariCP), que es la de los apuntes:</p>
+<pre><code class="language-java">package com.examen.config;
+
+import com.examen.dao.PersistenciaException;
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+
+import javax.sql.DataSource;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Properties;
+
+public class DatabaseConfig {
+
+    private static HikariDataSource dataSource;
+
+    private DatabaseConfig() {
+    }
+
+    public static synchronized DataSource getDataSource() {
+        if (dataSource == null) {
+            Properties p = leerPropiedades();
+            HikariConfig cfg = new HikariConfig();
+            cfg.setJdbcUrl(p.getProperty(&quot;db.url&quot;));
+            cfg.setUsername(p.getProperty(&quot;db.user&quot;));
+            cfg.setPassword(System.getenv().getOrDefault(&quot;DB_PASSWORD&quot;, p.getProperty(&quot;db.password&quot;)));
+            cfg.setMaximumPoolSize(5);
+            try {
+                dataSource = new HikariDataSource(cfg);       // aquí ya intenta conectar
+            } catch (RuntimeException e) {
+                throw new PersistenciaException(&quot;No se puede conectar con &quot; + p.getProperty(&quot;db.url&quot;)
+                        + &quot;. ¿Está MySQL arrancado (docker compose up -d)?&quot;, e);
+            }
+        }
+        return dataSource;
+    }
+
+    private static Properties leerPropiedades() {
+        Properties p = new Properties();
+        try (InputStream in = DatabaseConfig.class.getResourceAsStream(&quot;/db.properties&quot;)) {
+            if (in == null) {
+                throw new PersistenciaException(&quot;Falta src/main/resources/db.properties&quot;);
+            }
+            p.load(in);
+        } catch (IOException e) {
+            throw new PersistenciaException(&quot;No se pudo leer db.properties&quot;, e);
+        }
+        return p;
+    }
+
+    public static synchronized void cerrar() {
+        if (dataSource != null) {
+            dataSource.close();
+            dataSource = null;
+        }
+    }
+}
+</code></pre>
+<blockquote>
+<p>Si te da <code>Communications link failure</code>: MySQL no está arrancado o el puerto de la URL no es el del <code>docker-compose.yml</code>.</p>
+</blockquote>
+</div></section>
+<section class="sec" id="s-19" data-n="19">
+<header class="sh"><span class="sn">19</span><h2>DAO JDBC: el patrón de todos los métodos</h2>
+<label class="chk"><input type="checkbox" data-n="19"> Repasado</label></header>
+<div class="sb"><p><strong>Ejemplo completo:</strong> <code>proyectos/3-jdbc</code> (<code>ContactoDAOJdbc.java</code>)</p>
+<p><strong>El esqueleto que se repite en TODOS los métodos:</strong></p>
+<pre><code class="language-java">try (Connection con = ds.getConnection();
+     PreparedStatement ps = con.prepareStatement(&quot;SELECT ... WHERE x = ?&quot;)) {
+    ps.setXxx(1, valor);                          // los ? empiezan en 1
+    try (ResultSet rs = ps.executeQuery()) {      // SELECT -&gt; executeQuery
+        while (rs.next()) {                        // el cursor empieza ANTES de la 1ª fila
+            lista.add(mapRow(rs));
+        }
+    }
+} catch (SQLException e) {
+    throw new PersistenciaException(&quot;Error al ...&quot;, e);
+}
+</code></pre>
+<p><strong>La interface:</strong></p>
+<pre><code class="language-java">package com.examen.dao;
+
+import com.examen.model.Genero;
+import com.examen.model.Juego;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+public interface JuegoDAO {
+
+    List&lt;Juego&gt; listarTodos();
+
+    List&lt;Juego&gt; buscarPorTitulo(String texto);
+
+    Optional&lt;Juego&gt; buscarPorId(int id);
+
+    boolean existeTitulo(String titulo);
+
+    Juego insertar(Juego juego);                     // devuelve el juego ya con id
+
+    boolean actualizarPrecio(int id, double precio); // false = no existía
+
+    boolean eliminar(int id);                        // false = no existía
+
+    Map&lt;Genero, Long&gt; contarPorGenero();
+}
+</code></pre>
+<p><strong>La implementación completa</strong> (CRUD + LIKE + GROUP BY, con métodos auxiliares para no repetir):</p>
+<pre><code class="language-java">package com.examen.dao;
+
+import com.examen.model.Genero;
+import com.examen.model.Juego;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+public class JuegoDAOJdbc implements JuegoDAO {
+
+    private static final String SELECT =
+            &quot;SELECT id, titulo, genero, precio, fecha_lanzamiento, stock FROM juego &quot;;
+
+    private final DataSource ds;
+
+    public JuegoDAOJdbc(DataSource ds) {
+        this.ds = ds;
+    }
+
+    // ------------------------------------------------------------ SELECT
+
+    @Override
+    public List&lt;Juego&gt; listarTodos() {
+        return consultar(SELECT + &quot;ORDER BY titulo&quot;);
+    }
+
+    @Override
+    public List&lt;Juego&gt; buscarPorTitulo(String texto) {
+        return consultar(SELECT + &quot;WHERE LOWER(titulo) LIKE ? ORDER BY titulo&quot;,
+                &quot;%&quot; + texto.toLowerCase() + &quot;%&quot;);                  // el % va en el VALOR
+    }
+
+    @Override
+    public Optional&lt;Juego&gt; buscarPorId(int id) {
+        return consultar(SELECT + &quot;WHERE id = ?&quot;, id).stream().findFirst();
+    }
+
+    @Override
+    public boolean existeTitulo(String titulo) {
+        return !consultar(SELECT + &quot;WHERE LOWER(titulo) = LOWER(?)&quot;, titulo).isEmpty();
+    }
+
+    @Override
+    public Map&lt;Genero, Long&gt; contarPorGenero() {
+        String sql = &quot;SELECT genero, COUNT(*) AS total FROM juego GROUP BY genero&quot;;
+        Map&lt;Genero, Long&gt; resultado = new EnumMap&lt;&gt;(Genero.class);
+        try (Connection con = ds.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                resultado.put(Genero.valueOf(rs.getString(&quot;genero&quot;)), rs.getLong(&quot;total&quot;));
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException(&quot;Error al contar por género&quot;, e);
+        }
+        return resultado;
+    }
+
+    // ------------------------------------------------------------ INSERT / UPDATE / DELETE
+
+    @Override
+    public Juego insertar(Juego j) {
+        String sql = &quot;INSERT INTO juego (titulo, genero, precio, fecha_lanzamiento, stock) VALUES (?, ?, ?, ?, ?)&quot;;
+        try (Connection con = ds.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, j.getTitulo());
+            ps.setString(2, j.getGenero().name());
+            ps.setDouble(3, j.getPrecio());
+            ps.setDate(4, j.getFechaLanzamiento() == null ? null : Date.valueOf(j.getFechaLanzamiento()));
+            ps.setInt(5, j.getStock());
+            ps.executeUpdate();
+            try (ResultSet claves = ps.getGeneratedKeys()) {       // el id que ha puesto AUTO_INCREMENT
+                if (claves.next()) {
+                    j.setId(claves.getInt(1));
+                }
+            }
+            return j;
+        } catch (SQLException e) {
+            throw new PersistenciaException(&quot;Error al insertar &quot; + j.getTitulo(), e);
+        }
+    }
+
+    @Override
+    public boolean actualizarPrecio(int id, double precio) {
+        return modificar(&quot;UPDATE juego SET precio = ? WHERE id = ?&quot;, precio, id);
+    }
+
+    @Override
+    public boolean eliminar(int id) {
+        return modificar(&quot;DELETE FROM juego WHERE id = ?&quot;, id);
+    }
+
+    // ------------------------------------------------------------ AUXILIARES
+
+    // SELECT que devuelve juegos. params = los valores de los ? en orden
+    private List&lt;Juego&gt; consultar(String sql, Object... params) {
+        List&lt;Juego&gt; lista = new ArrayList&lt;&gt;();
+        try (Connection con = ds.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            for (int i = 0; i &lt; params.length; i++) {
+                ps.setObject(i + 1, params[i]);                     // los ? empiezan en 1
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {                                 // el cursor empieza ANTES de la 1ª fila
+                    lista.add(mapRow(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException(&quot;Error en la consulta: &quot; + sql, e);
+        }
+        return lista;
+    }
+
+    // INSERT/UPDATE/DELETE sin claves generadas. true si ha cambiado alguna fila
+    private boolean modificar(String sql, Object... params) {
+        try (Connection con = ds.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            for (int i = 0; i &lt; params.length; i++) {
+                ps.setObject(i + 1, params[i]);
+            }
+            return ps.executeUpdate() &gt; 0;
+        } catch (SQLException e) {
+            throw new PersistenciaException(&quot;Error al ejecutar: &quot; + sql, e);
+        }
+    }
+
+    // Fila actual del ResultSet -&gt; objeto Juego
+    private Juego mapRow(ResultSet rs) throws SQLException {
+        Date fecha = rs.getDate(&quot;fecha_lanzamiento&quot;);
+        return new Juego(
+                rs.getInt(&quot;id&quot;),
+                rs.getString(&quot;titulo&quot;),
+                Genero.valueOf(rs.getString(&quot;genero&quot;)),
+                rs.getDouble(&quot;precio&quot;),
+                fecha == null ? null : fecha.toLocalDate(),
+                rs.getInt(&quot;stock&quot;));
+    }
+}
+</code></pre>
+<p><strong>El service</strong> (casi igual que el de ficheros; ahora las búsquedas las hace la BD):</p>
+<pre><code class="language-java">package com.examen.service;
+
+import com.examen.config.DatabaseConfig;
+import com.examen.dao.JuegoDAO;
+import com.examen.dao.JuegoDAOJdbc;
+import com.examen.model.Genero;
+import com.examen.model.Juego;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+public class JuegoService {
+
+    private final JuegoDAO dao;
+
+    public static JuegoService crear() {
+        return new JuegoService(new JuegoDAOJdbc(DatabaseConfig.getDataSource()));
+    }
+
+    public JuegoService(JuegoDAO dao) {
+        this.dao = dao;
+    }
+
+    public List&lt;Juego&gt; listar() {
+        return dao.listarTodos();
+    }
+
+    public List&lt;Juego&gt; buscarPorTitulo(String texto) {
+        if (texto == null || texto.isBlank()) {
+            throw new IllegalArgumentException(&quot;escribe algo para buscar&quot;);
+        }
+        return dao.buscarPorTitulo(texto.trim());
+    }
+
+    public Juego buscarPorId(int id) {
+        return dao.buscarPorId(id)
+                .orElseThrow(() -&gt; new IllegalStateException(&quot;No existe el juego &quot; + id));
+    }
+
+    public Juego alta(String titulo, Genero genero, double precio, LocalDate fecha, int stock) {
+        validar(titulo, precio, fecha, stock);
+        if (dao.existeTitulo(titulo.trim())) {
+            throw new IllegalStateException(&quot;Ya existe un juego con el título &quot; + titulo.trim());
+        }
+        return dao.insertar(new Juego(null, titulo.trim(), genero, precio, fecha, stock));
+    }
+
+    public void cambiarPrecio(int id, double precio) {
+        if (precio &lt; 0) {
+            throw new IllegalArgumentException(&quot;el precio no puede ser negativo&quot;);
+        }
+        if (!dao.actualizarPrecio(id, precio)) {
+            throw new IllegalStateException(&quot;No existe el juego &quot; + id);
+        }
+    }
+
+    public void eliminar(int id) {
+        if (!dao.eliminar(id)) {
+            throw new IllegalStateException(&quot;No existe el juego &quot; + id);
+        }
+    }
+
+    public Map&lt;Genero, Long&gt; contarPorGenero() {
+        return dao.contarPorGenero();
+    }
+
+    private void validar(String titulo, double precio, LocalDate fecha, int stock) {
+        List&lt;String&gt; errores = new ArrayList&lt;&gt;();
+        if (titulo == null || titulo.isBlank()) errores.add(&quot;el título es obligatorio&quot;);
+        if (precio &lt; 0) errores.add(&quot;el precio no puede ser negativo&quot;);
+        if (stock &lt; 0) errores.add(&quot;el stock no puede ser negativo&quot;);
+        if (fecha == null || fecha.isAfter(LocalDate.now())) errores.add(&quot;la fecha no puede ser futura&quot;);
+        if (!errores.isEmpty()) {
+            throw new IllegalArgumentException(String.join(&quot;; &quot;, errores));
+        }
+    }
+}
+</code></pre>
+</div></section>
+<section class="sec" id="s-20" data-n="20">
+<header class="sh"><span class="sn">20</span><h2>PreparedStatement, ResultSet y tipos</h2>
+<label class="chk"><input type="checkbox" data-n="20"> Repasado</label></header>
+<div class="sb"><table>
+<thead>
+<tr>
+<th>Método</th>
+<th>Para</th>
+<th>Devuelve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>executeQuery()</code></td>
+<td><code>SELECT</code></td>
+<td><code>ResultSet</code> (las filas)</td>
+</tr>
+<tr>
+<td><code>executeUpdate()</code></td>
+<td><code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code></td>
+<td><code>int</code>: filas cambiadas (0 = no existía)</td>
+</tr>
+<tr>
+<td><code>execute()</code></td>
+<td>cualquier cosa</td>
+<td><code>boolean</code>: true si hay <code>ResultSet</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-plaintext">Java              SQL             Escribir (PreparedStatement)               Leer (ResultSet)
+----------------  --------------  -----------------------------------------  ------------------------------------------
+String            VARCHAR/TEXT    ps.setString(i, s)                         rs.getString(&quot;col&quot;)
+int / Integer     INT             ps.setInt(i, n)                            rs.getInt(&quot;col&quot;)      (null -&gt; 0 !)
+double            DOUBLE          ps.setDouble(i, d)                         rs.getDouble(&quot;col&quot;)
+BigDecimal        DECIMAL(8,2)    ps.setBigDecimal(i, bd)                    rs.getBigDecimal(&quot;col&quot;)
+boolean           BOOLEAN/TINYINT ps.setBoolean(i, b)                        rs.getBoolean(&quot;col&quot;)
+LocalDate         DATE            ps.setDate(i, Date.valueOf(fecha))         rs.getDate(&quot;col&quot;).toLocalDate()
+LocalDateTime     DATETIME        ps.setTimestamp(i, Timestamp.valueOf(fh))  rs.getTimestamp(&quot;col&quot;).toLocalDateTime()
+enum              VARCHAR         ps.setString(i, e.name())                  Enum.valueOf(rs.getString(&quot;col&quot;))
+
+NULL al escribir:   ps.setNull(i, Types.INTEGER)          (o ps.setObject(i, null))
+NULL al leer int:   int n = rs.getInt(&quot;col&quot;);  if (rs.wasNull()) -&gt; era NULL
+                    o directamente:  Integer n = rs.getObject(&quot;col&quot;, Integer.class);
+NULL al leer fecha: Date d = rs.getDate(&quot;col&quot;);  LocalDate f = d == null ? null : d.toLocalDate();
+</code></pre>
+<p><strong>El id que pone AUTO_INCREMENT:</strong></p>
+<pre><code class="language-java">PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+ps.executeUpdate();
+try (ResultSet claves = ps.getGeneratedKeys()) {
+    if (claves.next()) juego.setId(claves.getInt(1));
+}
+</code></pre>
+<blockquote>
+<p><strong>Siempre <code>PreparedStatement</code> con <code>?</code></strong>, nunca concatenar: <code>&quot;... WHERE nombre = '&quot; + nombre + &quot;'&quot;</code> permite <strong>inyección SQL</strong> (<code>' OR '1'='1</code>) y se rompe con cualquier comilla. Pruébalo en <code>guia-interactiva.html</code> → Simuladores → Inyección SQL.</p>
+</blockquote>
+</div></section>
+<section class="sec" id="s-21" data-n="21">
+<header class="sh"><span class="sn">21</span><h2>Transacciones: todo o nada</h2>
+<label class="chk"><input type="checkbox" data-n="21"> Repasado</label></header>
+<div class="sb"><p>Cuando <strong>varias sentencias van juntas</strong> (vender: restar stock + guardar la venta), si falla una no se guarda ninguna.</p>
+<pre><code class="language-java">// true si se ha vendido; false si no hay stock suficiente (y entonces no se toca nada)
+public boolean registrarVenta(int juegoId, int cantidad) {
+    String restar = &quot;UPDATE juego SET stock = stock - ? WHERE id = ? AND stock &gt;= ?&quot;;
+    String insertar = &quot;INSERT INTO venta (juego_id, cantidad, fecha) VALUES (?, ?, ?)&quot;;
+    try (Connection con = ds.getConnection()) {
+        con.setAutoCommit(false);                          // 1. empieza la transacción
+        try (PreparedStatement ps1 = con.prepareStatement(restar);
+             PreparedStatement ps2 = con.prepareStatement(insertar)) {
+            ps1.setInt(1, cantidad);
+            ps1.setInt(2, juegoId);
+            ps1.setInt(3, cantidad);
+            if (ps1.executeUpdate() == 0) {                // no existe o no hay stock
+                con.rollback();
+                return false;
+            }
+            ps2.setInt(1, juegoId);
+            ps2.setInt(2, cantidad);
+            ps2.setDate(3, Date.valueOf(LocalDate.now()));
+            ps2.executeUpdate();
+            con.commit();                                  // 2. todo bien: se confirma
+            return true;
+        } catch (SQLException e) {
+            con.rollback();                                // 3. algo falló: se deshace TODO
+            throw e;
+        } finally {
+            con.setAutoCommit(true);                       // deja la conexión como estaba (pool)
+        }
+    } catch (SQLException e) {
+        throw new PersistenciaException(&quot;Error al registrar la venta&quot;, e);
+    }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Paso</th>
+<th>Código</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Empezar</td>
+<td><code>con.setAutoCommit(false);</code></td>
+</tr>
+<tr>
+<td>Todo bien</td>
+<td><code>con.commit();</code></td>
+</tr>
+<tr>
+<td>Algo falla (en el <code>catch</code>)</td>
+<td><code>con.rollback();</code></td>
+</tr>
+<tr>
+<td>Siempre (en el <code>finally</code>)</td>
+<td><code>con.setAutoCommit(true);</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Todas las sentencias con <strong>la misma <code>Connection</code></strong>: la transacción pertenece a una conexión. Si un método auxiliar abre la suya, no se deshace junto con las demás.</p>
+</blockquote>
+</div></section>
+<section class="sec" id="s-22" data-n="22">
+<header class="sh"><span class="sn">22</span><h2>JOIN y resultados que no son una tabla</h2>
+<label class="chk"><input type="checkbox" data-n="22"> Repasado</label></header>
+<div class="sb"><pre><code class="language-java">// Un record para lo que devuelve la consulta (no es una tabla, es un &quot;resultado&quot;)
+public record JuegoConEstudio(int id, String titulo, double precio, String estudio) {
+    @Override
+    public String toString() {
+        return id + &quot;. &quot; + titulo + &quot; (&quot; + (estudio == null ? &quot;sin estudio&quot; : estudio) + &quot;)&quot;;
+    }
+}
+
+public List&lt;JuegoConEstudio&gt; listarConEstudio() {
+    String sql = &quot;&quot;&quot;
+            SELECT j.id, j.titulo, j.precio, e.nombre AS estudio
+            FROM juego j
+            LEFT JOIN estudio e ON j.estudio_id = e.id
+            ORDER BY e.nombre, j.titulo
+            &quot;&quot;&quot;;
+    List&lt;JuegoConEstudio&gt; lista = new ArrayList&lt;&gt;();
+    try (Connection con = ds.getConnection();
+         PreparedStatement ps = con.prepareStatement(sql);
+         ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) {
+            lista.add(new JuegoConEstudio(rs.getInt(&quot;id&quot;), rs.getString(&quot;titulo&quot;),
+                    rs.getDouble(&quot;precio&quot;), rs.getString(&quot;estudio&quot;)));     // el ALIAS
+        }
+    } catch (SQLException e) {
+        throw new PersistenciaException(&quot;Error al listar juegos con estudio&quot;, e);
+    }
+    return lista;
+}
+</code></pre>
+<ul>
+<li><code>LEFT JOIN</code>: salen también los juegos sin estudio (con null). <code>JOIN</code> a secas los quitaría.</li>
+<li>En JDBC la FK es un <strong>número</strong> (<code>estudio_id</code>). En Hibernate es un <strong>objeto</strong> (<code>Estudio estudio</code>).</li>
+</ul>
+</div></section>
+<section class="sec" id="s-23" data-n="23">
+<header class="sh"><span class="sn">23</span><h2>Configuración: pom, hibernate.cfg.xml y HibernateUtil</h2>
+<label class="chk"><input type="checkbox" data-n="23"> Repasado</label></header>
+<div class="sb"><p><strong>Ejemplo completo:</strong> <code>proyectos/4-hibernate</code> · actividad <code>biblioteca-hibernate</code></p>
+<p><strong>Dependencias:</strong></p>
+<pre><code class="language-xml">&lt;dependency&gt;
+    &lt;groupId&gt;org.hibernate.orm&lt;/groupId&gt;
+    &lt;artifactId&gt;hibernate-core&lt;/artifactId&gt;
+    &lt;version&gt;7.4.13.Final&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;com.mysql&lt;/groupId&gt;
+    &lt;artifactId&gt;mysql-connector-j&lt;/artifactId&gt;
+    &lt;version&gt;9.1.0&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.slf4j&lt;/groupId&gt;
+    &lt;artifactId&gt;slf4j-nop&lt;/artifactId&gt;
+    &lt;version&gt;2.0.16&lt;/version&gt;
+&lt;/dependency&gt;
+</code></pre>
+<pre><code class="language-xml">&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
+&lt;!DOCTYPE hibernate-configuration PUBLIC
+        &quot;-//Hibernate/Hibernate Configuration DTD 3.0//EN&quot;
+        &quot;http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd&quot;&gt;
+&lt;hibernate-configuration&gt;
+    &lt;session-factory&gt;
+        &lt;!-- Conexión (Hibernate usa JDBC por debajo) --&gt;
+        &lt;property name=&quot;hibernate.connection.driver_class&quot;&gt;com.mysql.cj.jdbc.Driver&lt;/property&gt;
+        &lt;property name=&quot;hibernate.connection.url&quot;&gt;jdbc:mysql://localhost:3306/tienda&lt;/property&gt;
+        &lt;property name=&quot;hibernate.connection.username&quot;&gt;dam&lt;/property&gt;
+        &lt;property name=&quot;hibernate.connection.password&quot;&gt;dam&lt;/property&gt;
+
+        &lt;!-- Ver el SQL que genera (muy útil para entender qué pasa) --&gt;
+        &lt;property name=&quot;hibernate.show_sql&quot;&gt;true&lt;/property&gt;
+        &lt;property name=&quot;hibernate.format_sql&quot;&gt;false&lt;/property&gt;
+
+        &lt;!-- validate: la BD ya existe (te la dan) -&gt; solo comprueba que encaja
+             update:   crea/añade lo que falte sin borrar datos (para practicar)
+             create:   BORRA y crea las tablas cada vez (y ejecuta import.sql) --&gt;
+        &lt;property name=&quot;hibernate.hbm2ddl.auto&quot;&gt;update&lt;/property&gt;
+
+        &lt;!-- TODAS las clases @Entity, una línea cada una --&gt;
+        &lt;mapping class=&quot;com.examen.model.Juego&quot;/&gt;
+        &lt;mapping class=&quot;com.examen.model.Estudio&quot;/&gt;
+    &lt;/session-factory&gt;
+&lt;/hibernate-configuration&gt;
+</code></pre>
+<pre><code class="language-java">package com.examen.config;
+
+import org.hibernate.SessionFactory;
+import org.hibernate.cfg.Configuration;
+
+public class HibernateUtil {
+
+    private static SessionFactory sessionFactory;
+
+    private HibernateUtil() {
+    }
+
+    public static synchronized SessionFactory getSessionFactory() {
+        if (sessionFactory == null) {
+            Configuration cfg = new Configuration().configure();          // lee hibernate.cfg.xml
+            String pass = System.getenv(&quot;DB_PASSWORD&quot;);
+            if (pass != null) {
+                cfg.setProperty(&quot;hibernate.connection.password&quot;, pass);
+            }
+            sessionFactory = cfg.buildSessionFactory();
+        }
+        return sessionFactory;
+    }
+
+    public static synchronized void cerrar() {
+        if (sessionFactory != null) {
+            sessionFactory.close();
+            sessionFactory = null;
+        }
+    }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th><code>hbm2ddl.auto</code></th>
+<th>Qué hace al arrancar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate</code></td>
+<td>Comprueba que las tablas encajan con las entidades; no toca nada (BD que te dan hecha)</td>
+</tr>
+<tr>
+<td><code>update</code></td>
+<td>Crea lo que falte sin borrar</td>
+</tr>
+<tr>
+<td><code>create</code></td>
+<td><strong>Borra</strong> y crea las tablas (y ejecuta <code>import.sql</code>)</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>Nada</td>
+</tr>
+</tbody>
+</table>
+</div></section>
+<section class="sec" id="s-24" data-n="24">
+<header class="sh"><span class="sn">24</span><h2>Entidad: las 5 preguntas</h2>
+<label class="chk"><input type="checkbox" data-n="24"> Repasado</label></header>
+<div class="sb"><p>Mira el <code>CREATE TABLE</code> y contesta, en orden. <strong>Cada respuesta es una anotación:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Pregunta</th>
+<th>Anotación</th>
+<th>Dónde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. ¿Qué tabla?</td>
+<td><code>@Entity</code> + <code>@Table(name = &quot;juego&quot;)</code></td>
+<td>encima de la clase</td>
+</tr>
+<tr>
+<td>2. ¿Cuál es la clave y quién la genera?</td>
+<td><code>@Id</code> + <code>@GeneratedValue(strategy = GenerationType.IDENTITY)</code> (AUTO_INCREMENT)</td>
+<td>encima del id</td>
+</tr>
+<tr>
+<td>3. ¿Se llama distinto que el atributo o tiene reglas?</td>
+<td><code>@Column(name = &quot;fecha_lanzamiento&quot;, nullable = false, length = 100)</code></td>
+<td>encima del atributo</td>
+</tr>
+<tr>
+<td>4. ¿Es un enum?</td>
+<td><code>@Enumerated(EnumType.STRING)</code></td>
+<td>encima del atributo</td>
+</tr>
+<tr>
+<td>5. ¿Es una FK?</td>
+<td>El atributo es el <strong>objeto</strong>: <code>@ManyToOne</code> + <code>@JoinColumn(name = &quot;estudio_id&quot;)</code></td>
+<td>apartado 25</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">package com.examen.model;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.time.LocalDate;
+import java.util.Locale;
+
+@Entity                                   // 1. esta clase es una tabla...
+@Table(name = &quot;juego&quot;)                    //    ...y se llama así
+public class Juego {
+
+    @Id                                   // 2. clave primaria
+    @GeneratedValue(strategy = GenerationType.IDENTITY)   //    AUTO_INCREMENT
+    private Integer id;
+
+    @Column(nullable = false, unique = true, length = 100)  // 3. reglas de la columna
+    private String titulo;
+
+    @Enumerated(EnumType.STRING)          // 4. enum guardado como texto ('RPG')
+    @Column(nullable = false, length = 20)
+    private Genero genero;
+
+    @Column(nullable = false)
+    private double precio;
+
+    @Column(name = &quot;fecha_lanzamiento&quot;)   // 3. la columna se llama distinto que el atributo
+    private LocalDate fechaLanzamiento;
+
+    @Column(nullable = false)
+    private int stock;
+
+    public Juego() {                      // OBLIGATORIO para Hibernate
+    }
+
+    public Juego(String titulo, Genero genero, double precio, LocalDate fechaLanzamiento, int stock) {
+        this.titulo = titulo;
+        this.genero = genero;
+        this.precio = precio;
+        this.fechaLanzamiento = fechaLanzamiento;
+        this.stock = stock;
+    }
+
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
+    public String getTitulo() { return titulo; }
+    public void setTitulo(String titulo) { this.titulo = titulo; }
+    public Genero getGenero() { return genero; }
+    public void setGenero(Genero genero) { this.genero = genero; }
+    public double getPrecio() { return precio; }
+    public void setPrecio(double precio) { this.precio = precio; }
+    public LocalDate getFechaLanzamiento() { return fechaLanzamiento; }
+    public void setFechaLanzamiento(LocalDate fechaLanzamiento) { this.fechaLanzamiento = fechaLanzamiento; }
+    public int getStock() { return stock; }
+    public void setStock(int stock) { this.stock = stock; }
+
+    // SIN relaciones en el toString (evita bucles y LazyInitializationException)
+    @Override
+    public String toString() {
+        return String.format(Locale.ROOT, &quot;%3d | %-25s | %-10s | %7.2f € | %s | stock %d&quot;,
+                id, titulo, genero, precio, fechaLanzamiento, stock);
+    }
+}
+</code></pre>
+<p><strong>Y no te olvides:</strong></p>
+<ol>
+<li>Añadir <code>&lt;mapping class=&quot;com.examen.model.Juego&quot;/&gt;</code> en <code>hibernate.cfg.xml</code>.</li>
+<li>Imports de <code>jakarta.persistence.*</code>.</li>
+<li>Constructor <strong>vacío</strong>.</li>
+<li><code>toString</code> <strong>sin</strong> las relaciones.</li>
+</ol>
+</div></section>
+<section class="sec" id="s-25" data-n="25">
+<header class="sh"><span class="sn">25</span><h2>Relaciones: @ManyToOne, @OneToMany y @ManyToMany</h2>
+<label class="chk"><input type="checkbox" data-n="25"> Repasado</label></header>
+<div class="sb"><table>
+<thead>
+<tr>
+<th>Relación</th>
+<th>Lado con la FK (el que manda)</th>
+<th>El otro lado (opcional)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>N-1 / 1-N</strong> (muchos juegos → 1 estudio)</td>
+<td><code>@ManyToOne(fetch = FetchType.LAZY)</code> + <code>@JoinColumn(name = &quot;estudio_id&quot;)</code></td>
+<td><code>@OneToMany(mappedBy = &quot;estudio&quot;)</code></td>
+</tr>
+<tr>
+<td><strong>N-M</strong> (juegos ↔ plataformas)</td>
+<td><code>@ManyToMany</code> + <code>@JoinTable(...)</code></td>
+<td><code>@ManyToMany(mappedBy = &quot;plataformas&quot;)</code></td>
+</tr>
+<tr>
+<td><strong>1-1</strong> (usuario → perfil)</td>
+<td><code>@OneToOne</code> + <code>@JoinColumn(name = &quot;perfil_id&quot;, unique = true)</code></td>
+<td><code>@OneToOne(mappedBy = &quot;perfil&quot;)</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong><code>@JoinColumn</code> solo en el lado que tiene la FK.</strong> <code>mappedBy</code> = nombre del <strong>atributo</strong> en la otra clase. Nunca los dos juntos.</p>
+</blockquote>
+<p><strong>N-1 / 1-N</strong> (la que más cae):</p>
+<pre><code class="language-java">package com.examen.model;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = &quot;estudio&quot;)
+public class Estudio {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+
+    @Column(nullable = false, unique = true, length = 80)
+    private String nombre;
+
+    private String pais;
+
+    // Lado &quot;1&quot;: la lista. mappedBy = nombre del ATRIBUTO en Juego. SIN @JoinColumn
+    @OneToMany(mappedBy = &quot;estudio&quot;, cascade = CascadeType.ALL, orphanRemoval = true)
+    private List&lt;Juego&gt; juegos = new ArrayList&lt;&gt;();
+
+    public Estudio() {
+    }
+
+    public Estudio(String nombre, String pais) {
+        this.nombre = nombre;
+        this.pais = pais;
+    }
+
+    // Mantiene los DOS lados enlazados (si no, el juego se guarda sin estudio_id)
+    public void addJuego(Juego j) {
+        juegos.add(j);
+        j.setEstudio(this);
+    }
+
+    public void removeJuego(Juego j) {
+        juegos.remove(j);
+        j.setEstudio(null);
+    }
+
+    public Integer getId() { return id; }
+    public String getNombre() { return nombre; }
+    public void setNombre(String nombre) { this.nombre = nombre; }
+    public String getPais() { return pais; }
+    public void setPais(String pais) { this.pais = pais; }
+    public List&lt;Juego&gt; getJuegos() { return juegos; }
+
+    @Override
+    public String toString() {
+        return id + &quot;. &quot; + nombre + &quot; (&quot; + pais + &quot;)&quot;;     // sin la lista de juegos
+    }
+}
+
+/* ===================== AÑADIR A Juego.java =====================
+
+    import jakarta.persistence.FetchType;
+    import jakarta.persistence.JoinColumn;
+    import jakarta.persistence.ManyToOne;
+
+    // Lado &quot;N&quot;: el que TIENE la FK en su tabla
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;estudio_id&quot;)          // nombre de la columna FK
+    private Estudio estudio;
+
+    public Estudio getEstudio() { return estudio; }
+    public void setEstudio(Estudio estudio) { this.estudio = estudio; }
+
+   ================================================================ */
+</code></pre>
+<p><strong>N-M</strong> (tabla intermedia con solo dos FKs):</p>
+<pre><code class="language-java">// ---------- En Juego (lado dueño: define la tabla intermedia) ----------
+@ManyToMany
+@JoinTable(name = &quot;juego_plataforma&quot;,
+        joinColumns = @JoinColumn(name = &quot;juego_id&quot;),               // FK hacia ESTA entidad
+        inverseJoinColumns = @JoinColumn(name = &quot;plataforma_id&quot;))   // FK hacia la OTRA
+private Set&lt;Plataforma&gt; plataformas = new HashSet&lt;&gt;();
+
+public Set&lt;Plataforma&gt; getPlataformas() { return plataformas; }
+
+// ---------- En Plataforma (lado inverso, opcional) ----------
+@ManyToMany(mappedBy = &quot;plataformas&quot;)
+private Set&lt;Juego&gt; juegos = new HashSet&lt;&gt;();
+
+// ---------- En el repository: añadir una plataforma a un juego ----------
+public void addPlataforma(int juegoId, int plataformaId) {
+    sf.inTransaction(s -&gt; {
+        Juego j = s.find(Juego.class, juegoId);
+        Plataforma p = s.find(Plataforma.class, plataformaId);
+        j.getPlataformas().add(p);              // al hacer commit: INSERT en juego_plataforma
+    });
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Por defecto</th>
+<th>Fetch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@ManyToOne</code>, <code>@OneToOne</code></td>
+<td>EAGER (ponles <code>LAZY</code>)</td>
+</tr>
+<tr>
+<td><code>@OneToMany</code>, <code>@ManyToMany</code></td>
+<td>LAZY</td>
+</tr>
+</tbody>
+</table>
+</div></section>
+<section class="sec" id="s-26" data-n="26">
+<header class="sh"><span class="sn">26</span><h2>Repository: fromSession, inTransaction, fromTransaction</h2>
+<label class="chk"><input type="checkbox" data-n="26"> Repasado</label></header>
+<div class="sb"><table>
+<thead>
+<tr>
+<th>Método de <code>sf</code></th>
+<th>Transacción</th>
+<th>Devuelve</th>
+<th>Para</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sf.fromSession(s -&gt; …)</code></td>
+<td>no</td>
+<td>sí</td>
+<td><strong>consultas</strong> (find, HQL select)</td>
+</tr>
+<tr>
+<td><code>sf.inTransaction(s -&gt; …)</code></td>
+<td>sí</td>
+<td>no</td>
+<td><strong>cambios</strong>: <code>persist</code>, <code>remove</code></td>
+</tr>
+<tr>
+<td><code>sf.fromTransaction(s -&gt; …)</code></td>
+<td>sí</td>
+<td>sí</td>
+<td>cambios que devuelven algo (boolean «existía»)</td>
+</tr>
+</tbody>
+</table>
+<p>Con transacción: al acabar hace <strong>commit</strong>; si salta una excepción, <strong>rollback</strong>.</p>
+<pre><code class="language-java">package com.examen.repository;
+
+import com.examen.model.Genero;
+import com.examen.model.Juego;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+public interface JuegoRepository {
+
+    List&lt;Juego&gt; listarTodos();
+
+    List&lt;Juego&gt; buscarPorTitulo(String texto);
+
+    Optional&lt;Juego&gt; buscarPorId(int id);
+
+    boolean existeTitulo(String titulo);
+
+    Juego insertar(Juego juego);
+
+    boolean actualizarPrecio(int id, double precio);
+
+    boolean eliminar(int id);
+
+    Map&lt;Genero, Long&gt; contarPorGenero();
+}
+</code></pre>
+<pre><code class="language-java">package com.examen.repository;
+
+import com.examen.model.Genero;
+import com.examen.model.Juego;
+import org.hibernate.SessionFactory;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+public class JuegoRepositoryHibernate implements JuegoRepository {
+
+    private final SessionFactory sf;
+
+    public JuegoRepositoryHibernate(SessionFactory sf) {
+        this.sf = sf;
+    }
+
+    // ---------------------------------------------------------- CONSULTAS: fromSession
+
+    @Override
+    public List&lt;Juego&gt; listarTodos() {
+        return sf.fromSession(s -&gt; s.createSelectionQuery(&quot;from Juego j order by j.titulo&quot;, Juego.class)
+                .getResultList());
+    }
+
+    @Override
+    public List&lt;Juego&gt; buscarPorTitulo(String texto) {
+        return sf.fromSession(s -&gt; s.createSelectionQuery(
+                        &quot;from Juego j where lower(j.titulo) like :t order by j.titulo&quot;, Juego.class)
+                .setParameter(&quot;t&quot;, &quot;%&quot; + texto.toLowerCase() + &quot;%&quot;)
+                .getResultList());
+    }
+
+    @Override
+    public Optional&lt;Juego&gt; buscarPorId(int id) {
+        return sf.fromSession(s -&gt; Optional.ofNullable(s.find(Juego.class, id)));
+    }
+
+    @Override
+    public boolean existeTitulo(String titulo) {
+        return sf.fromSession(s -&gt; s.createSelectionQuery(
+                        &quot;select count(j) from Juego j where lower(j.titulo) = lower(:t)&quot;, Long.class)
+                .setParameter(&quot;t&quot;, titulo)
+                .getSingleResult()) &gt; 0;
+    }
+
+    @Override
+    public Map&lt;Genero, Long&gt; contarPorGenero() {
+        List&lt;Object[]&gt; filas = sf.fromSession(s -&gt; s.createSelectionQuery(
+                        &quot;select j.genero, count(j) from Juego j group by j.genero&quot;, Object[].class)
+                .getResultList());
+        Map&lt;Genero, Long&gt; resultado = new EnumMap&lt;&gt;(Genero.class);
+        for (Object[] fila : filas) {
+            resultado.put((Genero) fila[0], (Long) fila[1]);
+        }
+        return resultado;
+    }
+
+    // ---------------------------------------------------------- CAMBIOS: inTransaction / fromTransaction
+
+    @Override
+    public Juego insertar(Juego juego) {
+        sf.inTransaction(s -&gt; s.persist(juego));   // tras el persist, juego ya tiene id
+        return juego;
+    }
+
+    @Override
+    public boolean actualizarPrecio(int id, double precio) {
+        return sf.fromTransaction(s -&gt; {
+            Juego j = s.find(Juego.class, id);
+            if (j == null) {
+                return false;
+            }
+            j.setPrecio(precio);                    // dirty checking: el UPDATE sale solo en el commit
+            return true;
+        });
+    }
+
+    @Override
+    public boolean eliminar(int id) {
+        return sf.fromTransaction(s -&gt; {
+            Juego j = s.find(Juego.class, id);
+            if (j == null) {
+                return false;
+            }
+            s.remove(j);                            // hay que tenerlo cargado en ESTA sesión
+            return true;
+        });
+    }
+}
+</code></pre>
+<p><strong>El service</strong> es el de JDBC cambiando <code>JuegoDAO</code> por <code>JuegoRepository</code> y este <code>crear()</code>:</p>
+<pre><code class="language-java">private final JuegoRepository repo;
+
+public static JuegoService crear() {
+    return new JuegoService(new JuegoRepositoryHibernate(HibernateUtil.getSessionFactory()));
+}
+
+public JuegoService(JuegoRepository repo) {
+    this.repo = repo;
+}
+
+// ...listar, buscarPorTitulo, alta, cambiarPrecio... IGUAL que en JDBC, usando repo.
+// alta:  return repo.insertar(new Juego(titulo.trim(), genero, precio, fecha, stock));
+</code></pre>
+<blockquote>
+<p><strong>No existe <code>update()</code></strong>: un objeto cargado con <code>find</code> dentro de la transacción está vigilado; si lo cambias con un setter, el commit lanza el UPDATE (<em>dirty checking</em>). En Hibernate 7 ya no existen <code>save</code>, <code>update</code> ni <code>delete</code>: se usan <code>persist</code>, <code>merge</code> y <code>remove</code>.</p>
+</blockquote>
+</div></section>
+<section class="sec" id="s-27" data-n="27">
+<header class="sh"><span class="sn">27</span><h2>HQL que sale mucho</h2>
+<label class="chk"><input type="checkbox" data-n="27"> Repasado</label></header>
+<div class="sb"><p>HQL se escribe sobre <strong>clases y atributos</strong> (<code>Juego</code>, <code>j.fechaLanzamiento</code>), <strong>no</strong> sobre tablas y columnas.</p>
+<table>
+<thead>
+<tr>
+<th>SQL</th>
+<th>HQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SELECT * FROM juego WHERE fecha_lanzamiento &gt; ?</code></td>
+<td><code>from Juego j where j.fechaLanzamiento &gt; :f</code></td>
+</tr>
+<tr>
+<td><code>JOIN estudio e ON j.estudio_id = e.id</code></td>
+<td><code>join j.estudio e</code> (o directamente <code>j.estudio.nombre</code>)</td>
+</tr>
+<tr>
+<td><code>?</code> + <code>setXxx(1, …)</code></td>
+<td><code>:nombre</code> + <code>setParameter(&quot;nombre&quot;, …)</code></td>
+</tr>
+<tr>
+<td><code>LIMIT 3</code></td>
+<td><code>.setMaxResults(3)</code></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Devuelve</th>
+<th>Se pide con</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>una lista de entidades</td>
+<td><code>createSelectionQuery(&quot;…&quot;, Juego.class).getResultList()</code></td>
+</tr>
+<tr>
+<td>una o ninguna</td>
+<td><code>.uniqueResultOptional()</code></td>
+</tr>
+<tr>
+<td>un número (<code>count</code>, <code>sum</code>)</td>
+<td><code>createSelectionQuery(&quot;select count(j) …&quot;, Long.class).getSingleResult()</code></td>
+</tr>
+<tr>
+<td>varias columnas</td>
+<td><code>Object[].class</code> → <code>fila[0]</code>, <code>fila[1]</code>…</td>
+</tr>
+<tr>
+<td>UPDATE / DELETE masivo</td>
+<td><code>createMutationQuery(&quot;update …&quot;).executeUpdate()</code> dentro de <code>fromTransaction</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-java">// ----- Filtrar por un valor -----
+public List&lt;Juego&gt; porGenero(Genero genero) {
+    return sf.fromSession(s -&gt; s.createSelectionQuery(
+                    &quot;from Juego j where j.genero = :g order by j.titulo&quot;, Juego.class)
+            .setParameter(&quot;g&quot;, genero)
+            .getResultList());
+}
+
+// ----- Rango + varias condiciones -----
+public List&lt;Juego&gt; entrePrecios(double min, double max) {
+    return sf.fromSession(s -&gt; s.createSelectionQuery(
+                    &quot;from Juego j where j.precio between :min and :max and j.stock &gt; 0 order by j.precio desc&quot;,
+                    Juego.class)
+            .setParameter(&quot;min&quot;, min)
+            .setParameter(&quot;max&quot;, max)
+            .getResultList());
+}
+
+// ----- Fechas -----
+public List&lt;Juego&gt; lanzadosDesde(LocalDate desde) {
+    return sf.fromSession(s -&gt; s.createSelectionQuery(
+                    &quot;from Juego j where j.fechaLanzamiento &gt;= :d order by j.fechaLanzamiento&quot;, Juego.class)
+            .setParameter(&quot;d&quot;, desde)
+            .getResultList());
+}
+
+// ----- Top N (los 3 más caros) -----
+public List&lt;Juego&gt; masCaros(int n) {
+    return sf.fromSession(s -&gt; s.createSelectionQuery(&quot;from Juego j order by j.precio desc&quot;, Juego.class)
+            .setMaxResults(n)
+            .getResultList());
+}
+
+// ----- Uno o ninguno (por un campo único) -----
+public Optional&lt;Juego&gt; porTituloExacto(String titulo) {
+    return sf.fromSession(s -&gt; s.createSelectionQuery(&quot;from Juego j where j.titulo = :t&quot;, Juego.class)
+            .setParameter(&quot;t&quot;, titulo)
+            .uniqueResultOptional());
+}
+
+// ----- Por un atributo de la relación (j.estudio.nombre) -----
+public List&lt;Juego&gt; deEstudio(String nombreEstudio) {
+    return sf.fromSession(s -&gt; s.createSelectionQuery(
+                    &quot;from Juego j where j.estudio.nombre = :n order by j.titulo&quot;, Juego.class)
+            .setParameter(&quot;n&quot;, nombreEstudio)
+            .getResultList());
+}
+
+// ----- Traer la relación LAZY para usarla fuera de la sesión -----
+public List&lt;Juego&gt; listarConEstudio() {
+    return sf.fromSession(s -&gt; s.createSelectionQuery(
+                    &quot;select j from Juego j left join fetch j.estudio order by j.titulo&quot;, Juego.class)
+            .getResultList());
+}
+
+// ----- Un estudio con su lista de juegos cargada -----
+public Optional&lt;Estudio&gt; estudioConJuegos(int id) {
+    return sf.fromSession(s -&gt; s.createSelectionQuery(
+                    &quot;select e from Estudio e left join fetch e.juegos where e.id = :id&quot;, Estudio.class)
+            .setParameter(&quot;id&quot;, id)
+            .uniqueResultOptional());
+}
+
+// ----- Un solo número (suma, media, máximo, conteo) -----
+public double valorStock() {
+    Double v = sf.fromSession(s -&gt; s.createSelectionQuery(
+                    &quot;select sum(j.precio * j.stock) from Juego j&quot;, Double.class)
+            .getSingleResult());
+    return v == null ? 0 : v;                     // sum de una tabla vacía = null
+}
+
+// ----- Agrupar: varias columnas -&gt; Object[] -----
+public Map&lt;String, Double&gt; precioMedioPorEstudio() {
+    List&lt;Object[]&gt; filas = sf.fromSession(s -&gt; s.createSelectionQuery(
+                    &quot;select e.nombre, avg(j.precio) from Juego j join j.estudio e group by e.nombre order by e.nombre&quot;,
+                    Object[].class)
+            .getResultList());
+    Map&lt;String, Double&gt; r = new LinkedHashMap&lt;&gt;();
+    for (Object[] f : filas) {
+        r.put((String) f[0], (Double) f[1]);
+    }
+    return r;
+}
+
+// ----- UPDATE / DELETE masivo (sin cargar los objetos) -----
+public int rebajarGenero(Genero g, double porcentaje) {
+    return sf.fromTransaction(s -&gt; s.createMutationQuery(
+                    &quot;update Juego j set j.precio = j.precio * (1 - :p / 100) where j.genero = :g&quot;)
+            .setParameter(&quot;p&quot;, porcentaje)
+            .setParameter(&quot;g&quot;, g)
+            .executeUpdate());                    // devuelve cuántas filas cambió
+}
+</code></pre>
+</div></section>
+<section class="sec" id="s-28" data-n="28">
+<header class="sh"><span class="sn">28</span><h2>Ciclo de vida, LAZY y join fetch</h2>
+<label class="chk"><input type="checkbox" data-n="28"> Repasado</label></header>
+<div class="sb"><table>
+<thead>
+<tr>
+<th>Estado</th>
+<th>Qué significa</th>
+<th>Cómo se llega</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Transitorio</strong></td>
+<td>objeto normal, Hibernate no lo conoce, id <code>null</code></td>
+<td><code>new Juego(...)</code></td>
+</tr>
+<tr>
+<td><strong>Persistente</strong></td>
+<td>la sesión lo vigila: los cambios se guardan en el commit</td>
+<td><code>persist</code>, <code>find</code>, una consulta, lo que devuelve <code>merge</code></td>
+</tr>
+<tr>
+<td><strong>Separado</strong> (<em>detached</em>)</td>
+<td>tiene id, pero la sesión se cerró</td>
+<td>al cerrar la sesión (al salir de <code>fromSession</code>)</td>
+</tr>
+<tr>
+<td><strong>Eliminado</strong></td>
+<td>DELETE pendiente del commit</td>
+<td><code>remove</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>La <code>LazyInitializationException</code></strong></p>
+<pre><code class="language-java">// Repository: el estudio es LAZY -&gt; no se carga
+sf.fromSession(s -&gt; s.createSelectionQuery(&quot;from Juego j&quot;, Juego.class).getResultList());
+
+// Main (sesión ya CERRADA):
+j.getEstudio().getNombre();   // LazyInitializationException: could not initialize proxy - no session
+
+// ARREGLO en el repository: traerlo en la misma consulta
+&quot;select j from Juego j left join fetch j.estudio order by j.titulo&quot;
+</code></pre>
+<p>Lo mismo con las listas: <code>estudio.getJuegos()</code> fuera de la sesión → <code>failed to lazily initialize a collection</code> → <code>select e from Estudio e left join fetch e.juegos where e.id = :id</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Error de test típico</th>
+<th>Por qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>persist</code> de un objeto que ya tiene id → error</td>
+<td>está separado: se usa <code>merge</code></td>
+</tr>
+<tr>
+<td><code>remove</code> de un objeto separado → <em>Removing a detached instance</em></td>
+<td>primero <code>find</code> en <strong>esa</strong> sesión</td>
+</tr>
+<tr>
+<td><code>merge(obj)</code> y sigo usando <code>obj</code></td>
+<td><code>merge</code> <strong>devuelve</strong> la copia persistente: <code>obj = s.merge(obj)</code></td>
+</tr>
+</tbody>
+</table>
+<p>Pruébalo en <code>guia-interactiva.html</code> → Simuladores → Ciclo de vida.</p>
+</div></section>
+<section class="sec" id="s-29" data-n="29">
+<header class="sh"><span class="sn">29</span><h2>Cascade, borrar con relaciones y tests</h2>
+<label class="chk"><input type="checkbox" data-n="29"> Repasado</label></header>
+<div class="sb"><p><strong>Alta de un padre con sus hijos</strong> (cascade):</p>
+<pre><code class="language-java">// ---------- Repository (EstudioRepositoryHibernate) ----------
+public Estudio guardarConJuegos(Estudio estudio) {
+    sf.inTransaction(s -&gt; s.persist(estudio));   // cascade = ALL: persiste también sus juegos
+    return estudio;
+}
+
+// ---------- Service ----------
+public Estudio altaEstudio(String nombre, String pais, List&lt;Juego&gt; juegos) {
+    if (nombre == null || nombre.isBlank()) throw new IllegalArgumentException(&quot;el nombre es obligatorio&quot;);
+    Estudio e = new Estudio(nombre.trim(), pais);
+    juegos.forEach(e::addJuego);                 // enlaza los DOS lados de cada juego
+    return estudios.guardarConJuegos(e);
+}
+
+// ---------- Asignar un estudio que YA existe a un juego nuevo ----------
+public Juego insertar(Juego juego, int estudioId) {
+    sf.inTransaction(s -&gt; {
+        juego.setEstudio(s.getReference(Estudio.class, estudioId));   // sin SELECT: solo necesita el id
+        s.persist(juego);
+    });
+    return juego;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th><code>cascade</code></th>
+<th>Al hacer… en el padre</th>
+<th>También en los hijos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PERSIST</code></td>
+<td><code>persist</code></td>
+<td><code>persist</code></td>
+</tr>
+<tr>
+<td><code>REMOVE</code></td>
+<td><code>remove</code></td>
+<td><code>remove</code></td>
+</tr>
+<tr>
+<td><code>ALL</code></td>
+<td>todo</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>orphanRemoval = true</code></td>
+<td>quitar un hijo de la lista</td>
+<td>DELETE de ese hijo</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Cascade va en el lado <strong>1</strong> (<code>@OneToMany</code>), nunca en el <code>@ManyToOne</code>: borrar un juego borraría su estudio.</p>
+</blockquote>
+<p><strong>Borrar un padre que tiene hijos</strong> sin cascade: MySQL lo impide (<code>a foreign key constraint fails</code>). La HU suele pedir comprobarlo antes:</p>
+<pre><code class="language-java">Estudio e = repo.buscarConJuegos(id)
+        .orElseThrow(() -&gt; new IllegalStateException(&quot;No existe el estudio &quot; + id));
+if (!e.getJuegos().isEmpty()) {
+    throw new IllegalStateException(&quot;No se puede borrar: tiene &quot; + e.getJuegos().size() + &quot; juegos&quot;);
+}
+repo.eliminar(id);
+</code></pre>
+<p><strong>Test del service con Mockito</strong> (si lo piden):</p>
+<pre><code class="language-java">package com.examen.service;
+
+import com.examen.model.Genero;
+import com.examen.model.Juego;
+import com.examen.repository.JuegoRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class JuegoServiceTest {
+
+    private JuegoRepository repo;
+    private JuegoService service;
+
+    @BeforeEach
+    void setUp() {
+        repo = mock(JuegoRepository.class);          // repositorio falso: no toca MySQL
+        service = new JuegoService(repo);
+    }
+
+    @Test
+    void altaConPrecioNegativoNoGuarda() {
+        assertThrows(IllegalArgumentException.class,
+                () -&gt; service.alta(&quot;Zelda&quot;, Genero.AVENTURA, -5, LocalDate.of(2023, 5, 12), 3));
+        verify(repo, never()).insertar(any());       // no se llamó a insertar
+    }
+
+    @Test
+    void altaConTituloRepetidoFalla() {
+        when(repo.existeTitulo(&quot;Zelda&quot;)).thenReturn(true);
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -&gt; service.alta(&quot;Zelda&quot;, Genero.AVENTURA, 50, LocalDate.of(2023, 5, 12), 3));
+        assertEquals(&quot;Ya existe un juego con el título Zelda&quot;, e.getMessage());
+    }
+
+    @Test
+    void buscarIdInexistenteLanzaExcepcion() {
+        when(repo.buscarPorId(99)).thenReturn(Optional.empty());
+        assertThrows(IllegalStateException.class, () -&gt; service.buscarPorId(99));
+    }
+}
+</code></pre>
+</div></section>
+<section class="sec" id="s-30" data-n="30">
+<header class="sh"><span class="sn">30</span><h2>Git y .gitignore</h2>
+<label class="chk"><input type="checkbox" data-n="30"> Repasado</label></header>
+<div class="sb"><table>
+<thead>
+<tr>
+<th>Quiero…</th>
+<th>Comando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Empezar un repositorio</td>
+<td><code>git init</code></td>
+</tr>
+<tr>
+<td>Ver qué ha cambiado</td>
+<td><code>git status</code> · <code>git diff</code></td>
+</tr>
+<tr>
+<td>Preparar y guardar</td>
+<td><code>git add .</code> · <code>git commit -m &quot;HU-03 alta de juego&quot;</code></td>
+</tr>
+<tr>
+<td>Subir / bajar</td>
+<td><code>git push</code> · <code>git pull</code></td>
+</tr>
+<tr>
+<td>Conectar con GitHub</td>
+<td><code>git remote add origin https://github.com/usuario/repo.git</code> · <code>git push -u origin main</code></td>
+</tr>
+<tr>
+<td>Ramas</td>
+<td><code>git switch -c nueva-rama</code> · <code>git switch main</code> · <code>git merge nueva-rama</code></td>
+</tr>
+<tr>
+<td>Historial</td>
+<td><code>git log --oneline</code></td>
+</tr>
+<tr>
+<td>Deshacer cambios sin commit de un fichero</td>
+<td><code>git restore Fichero.java</code></td>
+</tr>
+</tbody>
+</table>
+<p>Desde IntelliJ: <em>Git → Commit</em> (<code>Ctrl + K</code>) y <em>Git → Push</em> (<code>Ctrl + Shift + K</code>). Para subirlo por primera vez: <em>Git → GitHub → Share Project on GitHub</em>.</p>
+<pre><code class="language-plaintext"># IntelliJ y Maven
+.idea/
+*.iml
+target/
+out/
+
+# Credenciales: NUNCA a Git
+src/main/resources/db.properties
+.env
+
+# Sistema
+.DS_Store
+Thumbs.db
+</code></pre>
+<blockquote>
+<p><strong>Conflicto</strong> al hacer merge o pull: Git marca el trozo con <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code> y <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>. Te quedas con lo correcto, borras las marcas, <code>git add</code> y <code>git commit</code>.</p>
+</blockquote>
+</div></section>
+<section class="sec" id="s-31" data-n="31">
+<header class="sh"><span class="sn">31</span><h2>Teoría para el test</h2>
+<label class="chk"><input type="checkbox" data-n="31"> Repasado</label></header>
+<div class="sb"><table>
+<thead>
+<tr>
+<th>Concepto</th>
+<th>Lo que hay que saber</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquitectura en capas</strong></td>
+<td>Presentación · lógica de negocio (service) · acceso a datos (DAO). Cada una solo habla con la de debajo</td>
+</tr>
+<tr>
+<td><strong>SOLID</strong></td>
+<td><strong>S</strong> una responsabilidad · <strong>O</strong> abierta a extender, cerrada a modificar · <strong>L</strong> un subtipo sustituye al padre · <strong>I</strong> interfaces pequeñas · <strong>D</strong> depender de abstracciones (interfaces)</td>
+</tr>
+<tr>
+<td><strong>DAO</strong></td>
+<td>Patrón que separa el acceso a datos tras una interface: cambiar de fichero a MySQL no toca el service</td>
+</tr>
+<tr>
+<td><strong>Singleton</strong></td>
+<td>Una sola instancia: <code>SessionFactory</code>, <code>DataSource</code></td>
+</tr>
+<tr>
+<td><strong>Factory</strong></td>
+<td>Un método decide qué implementación crear (<code>DAOFactory</code> según <code>config.properties</code>)</td>
+</tr>
+<tr>
+<td><strong>Inyección de dependencias</strong></td>
+<td>La clase <strong>recibe</strong> lo que necesita (mejor por constructor); permite tests con mocks</td>
+</tr>
+<tr>
+<td><strong>Git</strong></td>
+<td><code>commit</code> guarda en local · <code>push</code> sube · <code>pull</code> = <code>fetch</code> + <code>merge</code> · <code>.gitignore</code> = lo que no se sube (target, credenciales)</td>
+</tr>
+<tr>
+<td><strong>IA</strong></td>
+<td>Ayuda a programar, pero el código se entiende y se revisa; nunca pegar contraseñas ni datos personales</td>
+</tr>
+<tr>
+<td><strong>record</strong></td>
+<td>Inmutable; genera constructor, accesores sin <code>get</code>, <code>equals</code>, <code>hashCode</code>, <code>toString</code></td>
+</tr>
+<tr>
+<td><strong>Lambda / interfaz funcional</strong></td>
+<td>Una interface con <strong>un</strong> método abstracto (<code>Predicate</code>, <code>Function</code>, <code>Consumer</code>, <code>Supplier</code>, <code>Comparator</code>)</td>
+</tr>
+<tr>
+<td><strong>Streams</strong></td>
+<td>Intermedias (<code>filter</code>, <code>map</code>, <code>sorted</code>) perezosas · terminal (<code>toList</code>, <code>count</code>, <code>collect</code>) las ejecuta · un stream se usa <strong>una vez</strong></td>
+</tr>
+<tr>
+<td><strong>Optional</strong></td>
+<td>Para retornos que pueden no existir; nunca <code>get()</code> sin comprobar</td>
+</tr>
+<tr>
+<td><strong>Checked / unchecked</strong></td>
+<td>Checked (<code>IOException</code>, <code>SQLException</code>) obligan a <code>throws</code>/<code>catch</code> · unchecked (<code>RuntimeException</code>) no</td>
+</tr>
+<tr>
+<td><strong>java.time</strong></td>
+<td><code>LocalDate</code> inmutable · <code>parse</code> sin formateador = ISO · <code>MM</code> mes, <code>mm</code> minutos</td>
+</tr>
+<tr>
+<td><strong>Flujos</strong></td>
+<td>bytes (<code>InputStream</code>/<code>OutputStream</code>) para binario · caracteres (<code>Reader</code>/<code>Writer</code>) para texto · <code>Buffered…</code> acumula para ir más rápido</td>
+</tr>
+<tr>
+<td><strong>NIO</strong></td>
+<td><code>Path</code> + <code>Files</code> (API moderna) frente a <code>File</code> (antigua)</td>
+</tr>
+<tr>
+<td><strong>Serialización</strong></td>
+<td><code>Serializable</code> · <code>transient</code> = no se guarda · <code>serialVersionUID</code> = versión</td>
+</tr>
+<tr>
+<td><strong>Jackson</strong></td>
+<td><code>ObjectMapper</code> (JSON), <code>XmlMapper</code> (XML) · <code>TypeReference</code> para listas · <code>JavaTimeModule</code> para fechas</td>
+</tr>
+<tr>
+<td><strong>JDBC</strong></td>
+<td><code>DriverManager</code> / <code>DataSource</code> → <code>Connection</code> → <code>PreparedStatement</code> → <code>ResultSet</code></td>
+</tr>
+<tr>
+<td><strong>PreparedStatement</strong></td>
+<td>Precompilada, parámetros <code>?</code> desde 1, evita la inyección SQL</td>
+</tr>
+<tr>
+<td><strong>ResultSet</strong></td>
+<td>Cursor antes de la 1ª fila · <code>next()</code> · <code>getXxx(&quot;columna&quot;)</code> · <code>wasNull()</code></td>
+</tr>
+<tr>
+<td><strong>Transacción (ACID)</strong></td>
+<td>Atomicidad, Consistencia, Aislamiento, Durabilidad · <code>setAutoCommit(false)</code> / <code>commit</code> / <code>rollback</code></td>
+</tr>
+<tr>
+<td><strong>Pool de conexiones</strong></td>
+<td>Reutiliza conexiones abiertas; <code>close()</code> la devuelve al pool</td>
+</tr>
+<tr>
+<td><strong>ORM / JPA / Hibernate</strong></td>
+<td>ORM = filas ↔ objetos · JPA = la especificación · Hibernate = una implementación</td>
+</tr>
+<tr>
+<td><strong>SessionFactory / Session</strong></td>
+<td>Factory: una por aplicación, cara · Session: una por operación, con caché de primer nivel</td>
+</tr>
+<tr>
+<td><strong>Estados de una entidad</strong></td>
+<td>transitorio · persistente · separado · eliminado</td>
+</tr>
+<tr>
+<td><strong>persist / merge / remove / find</strong></td>
+<td>insertar · reenganchar un separado (devuelve copia) · borrar (persistente) · buscar por id (null si no)</td>
+</tr>
+<tr>
+<td><strong>Dirty checking</strong></td>
+<td>La sesión detecta los cambios de los objetos persistentes y hace el UPDATE en el commit</td>
+</tr>
+<tr>
+<td><strong>LAZY / EAGER</strong></td>
+<td>LAZY carga al usar (necesita sesión abierta) · por defecto LAZY en <code>…ToMany</code>, EAGER en <code>…ToOne</code></td>
+</tr>
+<tr>
+<td><strong>N+1</strong></td>
+<td>1 consulta + 1 por cada fila para cargar su relación · se evita con <code>join fetch</code></td>
+</tr>
+<tr>
+<td><strong>mappedBy</strong></td>
+<td>En el lado inverso; nombre del atributo en la otra clase; sin <code>@JoinColumn</code></td>
+</tr>
+<tr>
+<td><strong>cascade / orphanRemoval</strong></td>
+<td>Propagar operaciones del padre a los hijos · borrar el hijo quitado de la lista</td>
+</tr>
+<tr>
+<td><strong>HQL</strong></td>
+<td>Sobre clases y atributos · parámetros <code>:nombre</code> · <code>createSelectionQuery</code> / <code>createMutationQuery</code></td>
+</tr>
+<tr>
+<td><strong>hbm2ddl.auto</strong></td>
+<td><code>validate</code> · <code>update</code> · <code>create</code> · <code>create-drop</code> · <code>none</code></td>
+</tr>
+</tbody>
+</table>
+</div></section>
+<section class="sec" id="s-32" data-n="32">
+<header class="sh"><span class="sn">32</span><h2>Errores típicos (y lo que pasa en el examen)</h2>
+<label class="chk"><input type="checkbox" data-n="32"> Repasado</label></header>
+<div class="sb"><table>
+<thead>
+<tr>
+<th>Ves…</th>
+<th>Por qué</th>
+<th>Solución</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Cannot resolve symbol</code> en un import</td>
+<td>Falta la dependencia o no has recargado Maven</td>
+<td>Añádela al <code>pom.xml</code> → icono de la <strong>M</strong> → <em>Reload</em></td>
+</tr>
+<tr>
+<td>La opción del menú no hace nada</td>
+<td>Falta el <code>case</code> en el <code>switch</code> o el <code>try/catch</code> se traga el error</td>
+<td>Revisa el <code>case</code>; en el <code>catch</code> imprime siempre <code>e.getMessage()</code></td>
+</tr>
+<tr>
+<td>Se muestra el error pero el dato se ha guardado</td>
+<td>El service valida <strong>después</strong> de guardar</td>
+<td>Primero todas las comprobaciones, al final <code>dao.insertar</code></td>
+</tr>
+<tr>
+<td>La salida no coincide por un espacio o una mayúscula</td>
+<td>El mensaje no está copiado literal de la HU</td>
+<td>Copia el texto exacto del enunciado (también en el <code>toString</code>)</td>
+</tr>
+<tr>
+<td>El id nuevo sale 0 o null</td>
+<td>JDBC: falta <code>RETURN_GENERATED_KEYS</code> · ficheros: falta calcular <code>max + 1</code></td>
+<td>Apartados 20 y 17</td>
+</tr>
+<tr>
+<td><code>NullPointerException</code></td>
+<td>Llamas a un método sobre algo que es null (un find que no encontró nada, un atributo sin inicializar...).</td>
+<td>Mira la línea del stack trace. Usa Optional (orElseThrow) o comprueba null antes. Inicializa las listas: = new ArrayList&lt;&gt;().</td>
+</tr>
+<tr>
+<td><code>ConcurrentModificationException</code></td>
+<td>Borras o añades elementos en una lista mientras la recorres con for-each.</td>
+<td>Usa lista.removeIf(x -&gt; ...) o un Iterator con it.remove().</td>
+</tr>
+<tr>
+<td><code>NumberFormatException: For input string</code></td>
+<td>Integer.parseInt o Double.parseDouble con un texto que no es número (&quot;&quot;, &quot;8,5&quot;, &quot; 3&quot;).</td>
+<td>trim() antes de convertir; replace(',', '.') para decimales; captura la excepción y vuelve a pedir el dato.</td>
+</tr>
+<tr>
+<td><code>DateTimeParseException</code></td>
+<td>El texto no encaja con el formato de la fecha. LocalDate.parse sin formateador solo entiende 2026-09-15.</td>
+<td>LocalDate.parse(texto, DateTimeFormatter.ofPattern(&quot;dd/MM/yyyy&quot;)). Y ojo: 'MM' son meses y 'mm' minutos.</td>
+</tr>
+<tr>
+<td><code>UnsupportedOperationException (al hacer add o remove)</code></td>
+<td>La lista viene de List.of(...) o de stream().toList(): son INMUTABLES.</td>
+<td>Cópiala: new ArrayList&lt;&gt;(List.of(...)) o collect(Collectors.toList()).</td>
+</tr>
+<tr>
+<td><code>NoSuchElementException: No value present</code></td>
+<td>optional.get() sobre un Optional vacío.</td>
+<td>orElse(valor), orElseThrow(() -&gt; new IllegalStateException(&quot;No existe...&quot;)) o ifPresentOrElse.</td>
+</tr>
+<tr>
+<td><code>NoSuchFileException / FileNotFoundException</code></td>
+<td>La ruta no existe. Las rutas relativas se buscan desde la raíz del proyecto (donde está el pom.xml).</td>
+<td>Comprueba con Files.exists(ruta). Crea la carpeta con Files.createDirectories(ruta.getParent()). Si el fichero aún no existe al leer, devuelve una lista vacía.</td>
+</tr>
+<tr>
+<td><code>ArrayIndexOutOfBoundsException: Index 4 out of bounds for length 4</code></td>
+<td>Una línea del CSV tiene menos campos de los que esperas (línea vacía, separador distinto, último campo vacío).</td>
+<td>Comprueba partes.length antes. split(&quot;;&quot;, -1) conserva los campos vacíos del final. Salta las líneas en blanco.</td>
+</tr>
+<tr>
+<td><code>InvalidDefinitionException: Java 8 date/time type </code>java.time.LocalDate<code> not supported</code></td>
+<td>Jackson no sabe escribir ni leer fechas java.time sin su módulo.</td>
+<td>mapper.registerModule(new JavaTimeModule()) y disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS). Dependencia jackson-datatype-jsr310.</td>
+</tr>
+<tr>
+<td><code>InvalidDefinitionException: Cannot construct instance (no Creators, like default constructor)</code></td>
+<td>Jackson necesita constructor vacío (o @JsonCreator) para crear el objeto al leer.</td>
+<td>Añade public Contacto() {} y getters/setters. Los records funcionan sin esto en Jackson moderno.</td>
+</tr>
+<tr>
+<td><code>UnrecognizedPropertyException: Unrecognized field</code></td>
+<td>El JSON tiene un campo que tu clase no tiene (o se llama distinto).</td>
+<td>Renómbralo con @JsonProperty(&quot;nombre_json&quot;) o ignóralo: @JsonIgnoreProperties(ignoreUnknown = true).</td>
+</tr>
+<tr>
+<td><code>NotSerializableException</code></td>
+<td>ObjectOutputStream intenta escribir un objeto (o un atributo suyo) que no implementa Serializable.</td>
+<td>implements Serializable en la clase y en todas las de sus atributos; o marca el atributo como transient.</td>
+</tr>
+<tr>
+<td><code>InvalidClassException: local class incompatible: stream classdesc serialVersionUID</code></td>
+<td>Cambiaste la clase después de serializar y el serialVersionUID calculado ya no coincide.</td>
+<td>Declara private static final long serialVersionUID = 1L; y vuelve a generar el .dat.</td>
+</tr>
+<tr>
+<td><code>Communications link failure</code></td>
+<td>No llega a MySQL: el contenedor está apagado o el puerto de la URL es otro.</td>
+<td>docker compose up -d y docker ps. Comprueba que el puerto de la URL (3310, 3313...) es el del docker-compose.</td>
+</tr>
+<tr>
+<td><code>Access denied for user 'dam'@'...'</code></td>
+<td>Usuario o contraseña incorrectos.</td>
+<td>Revisa db.properties / hibernate.cfg.xml / la variable DB_PASSWORD.</td>
+</tr>
+<tr>
+<td><code>No suitable driver found for jdbc:mysql://...</code></td>
+<td>Falta el driver de MySQL en el pom.xml o la URL está mal escrita.</td>
+<td>Dependencia com.mysql:mysql-connector-j y recargar Maven. URL: jdbc:mysql://localhost:3310/agenda</td>
+</tr>
+<tr>
+<td><code>Unknown database 'agenda'</code></td>
+<td>La BD de la URL no existe en ese MySQL.</td>
+<td>Créala o corrige el nombre. Con Docker, el schema.sql solo se ejecuta la PRIMERA vez (docker compose down -v para empezar de cero).</td>
+</tr>
+<tr>
+<td><code>Table 'agenda.contactos' doesn't exist</code></td>
+<td>Nombre de tabla mal escrito en el SQL (singular/plural) o tabla no creada.</td>
+<td>Compara con el schema.sql. En Linux MySQL distingue mayúsculas en los nombres de tabla.</td>
+</tr>
+<tr>
+<td><code>You have an error in your SQL syntax ... near</code></td>
+<td>SQL mal escrito: falta FROM en un DELETE, una coma de más, comillas...</td>
+<td>Copia el SQL y pruébalo en el cliente de MySQL. Lo que sale tras 'near' es justo donde se rompe.</td>
+</tr>
+<tr>
+<td><code>Parameter index out of range (0 &lt; 1)</code></td>
+<td>Los parámetros de PreparedStatement empiezan en 1, o hay más setXxx que ?.</td>
+<td>Cuenta los ? y numéralos desde 1.</td>
+</tr>
+<tr>
+<td><code>Column 'xxx' not found</code></td>
+<td>En mapRow pides una columna que el SELECT no trae (o tiene alias).</td>
+<td>Usa el nombre o alias exacto del SELECT: rs.getString(&quot;nombre_grupo&quot;).</td>
+</tr>
+<tr>
+<td><code>SQLIntegrityConstraintViolationException: Duplicate entry</code></td>
+<td>Violas un UNIQUE o la PRIMARY KEY (email repetido...).</td>
+<td>Compruébalo antes en el service (buscarPorEmail) o traduce la excepción a un mensaje claro.</td>
+</tr>
+<tr>
+<td><code>SQLIntegrityConstraintViolationException: Cannot delete or update a parent row: a foreign key constraint fails</code></td>
+<td>Borras una fila a la que apuntan otras por FK (un dueño con mascotas).</td>
+<td>Borra antes las hijas, usa ON DELETE CASCADE o (en Hibernate) cascade/orphanRemoval. O que el service lo impida con un mensaje.</td>
+</tr>
+<tr>
+<td><code>Operation not allowed after ResultSet closed</code></td>
+<td>Usas el ResultSet fuera de su try-with-resources o tras cerrar la conexión.</td>
+<td>Convierte las filas a objetos (mapRow) DENTRO del try y devuelve la lista.</td>
+</tr>
+<tr>
+<td><code>Unknown entity / Not an entity: apuntes.model.Juego</code></td>
+<td>La clase no tiene @Entity o falta en hibernate.cfg.xml.</td>
+<td>Añade &lt;mapping class=&quot;apuntes.model.Juego&quot;/&gt; y comprueba que el import es jakarta.persistence.Entity.</td>
+</tr>
+<tr>
+<td><code>Schema-validation: missing table [juego]</code></td>
+<td>Con hbm2ddl.auto = validate la tabla no existe o @Table tiene otro nombre.</td>
+<td>Corrige @Table(name = ...) o crea la tabla. Para practicar puedes usar update o create.</td>
+</tr>
+<tr>
+<td><code>Schema-validation: wrong column type encountered in column [precio]; found [decimal], but expecting [float(53)]</code></td>
+<td>El tipo Java no coincide con el de la columna (double contra DECIMAL, enum contra VARCHAR...).</td>
+<td>Usa BigDecimal para DECIMAL, o @Column(columnDefinition = &quot;DECIMAL(8,2)&quot;). Para enum en VARCHAR: @Enumerated(EnumType.STRING) + @JdbcTypeCode(SqlTypes.VARCHAR).</td>
+</tr>
+<tr>
+<td><code>Schema-validation: missing column [fechaLanzamiento] in table [juego]</code></td>
+<td>El atributo se llama distinto que la columna.</td>
+<td>@Column(name = &quot;fecha_lanzamiento&quot;).</td>
+</tr>
+<tr>
+<td><code>LazyInitializationException: could not initialize proxy - no Session</code></td>
+<td>Accedes a una relación LAZY (m.getDuenio().getNombre(), e.getJuegos()) cuando la sesión ya está cerrada.</td>
+<td>Trae la relación en la consulta con join fetch, o accede a ella dentro de sf.fromSession.</td>
+</tr>
+<tr>
+<td><code>StackOverflowError en toString / hashCode</code></td>
+<td>Relación bidireccional: Juego.toString imprime el estudio, que imprime sus juegos, que imprimen el estudio...</td>
+<td>No metas relaciones en toString (ni en equals/hashCode). Con Lombok: @ToString.Exclude.</td>
+</tr>
+<tr>
+<td><code>EntityExistsException / detached entity passed to persist</code></td>
+<td>persist con un objeto que ya tiene id (viene de otra sesión).</td>
+<td>Para objetos que ya existen usa merge, o find + set dentro de la transacción.</td>
+</tr>
+<tr>
+<td><code>IllegalArgumentException: Removing a detached instance</code></td>
+<td>remove con un objeto que no está cargado en ESTA sesión.</td>
+<td>Dentro de la transacción: Mascota m = s.find(Mascota.class, id); s.remove(m);</td>
+</tr>
+<tr>
+<td><code>Cannot use @JoinColumn with mappedBy / Associations marked as mappedBy must not define database mappings</code></td>
+<td>Has puesto @JoinColumn en el lado @OneToMany(mappedBy).</td>
+<td>@JoinColumn solo en el @ManyToOne (lado que tiene la FK).</td>
+</tr>
+<tr>
+<td><code>Association ... is 'mappedBy' a property named ... which does not exist in the target entity</code></td>
+<td>El texto de mappedBy no coincide con el NOMBRE DEL ATRIBUTO de la otra clase.</td>
+<td>Si en Juego el atributo es private Estudio estudio, entonces mappedBy = &quot;estudio&quot;.</td>
+</tr>
+<tr>
+<td><code>Cannot resolve symbol 'Entity' / package jakarta.persistence does not exist</code></td>
+<td>Falta la dependencia de Hibernate en el pom o el import es de otro paquete (javax.persistence, org.hibernate...).</td>
+<td>hibernate-core 7 en el pom, recargar Maven, e imports de jakarta.persistence.*.</td>
+</tr>
+<tr>
+<td><code>No default constructor for entity</code></td>
+<td>Hibernate crea las entidades con el constructor vacío y no lo encuentra.</td>
+<td>Añade public Juego() {} (o @NoArgsConstructor de Lombok). Por eso un record no puede ser @Entity.</td>
+</tr>
+<tr>
+<td><code>TransientPropertyValueException: object references an unsaved transient instance</code></td>
+<td>Guardas un objeto que apunta a otro que aún no está en la BD (mascota con un dueño nuevo sin guardar).</td>
+<td>Guarda antes el otro, usa getReference(id) si ya existe, o pon cascade = PERSIST/ALL en la relación.</td>
+</tr>
+<tr>
+<td><code>Could not resolve attribute 'fecha_lanzamiento' of 'Juego' (en HQL)</code></td>
+<td>En HQL has escrito el nombre de la COLUMNA en vez del del ATRIBUTO.</td>
+<td>HQL usa clases y atributos: j.fechaLanzamiento, no fecha_lanzamiento; Juego, no juego.</td>
+</tr>
+<tr>
+<td><code>NonUniqueResultException / query did not return a unique result</code></td>
+<td>uniqueResult u uniqueResultOptional con una consulta que devuelve varias filas.</td>
+<td>Filtra por algo único o usa getResultList() / setMaxResults(1).</td>
+</tr>
+</tbody>
+</table>
+</div></section>
+<p class="empty" id="empty">Nada coincide con la búsqueda. Prueba otra palabra (por ejemplo «persist», «ResultSet» o «CSV»).</p>
+<p class="foot">Los «Repasado» se guardan solo en este navegador.</p>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+{
+const KEY = 'ad-apuntes-v1';
+const secs = [...document.querySelectorAll('.sec')];
+const TOTAL = secs.length;
+const side = document.getElementById('side');
+const sidem = document.getElementById('sidem');
+sidem.innerHTML = side.innerHTML;
+const navLinks = () => [...document.querySelectorAll('.side a')];
+
+// Tablas con scroll horizontal y bloques de código con botón Copiar
+document.querySelectorAll('.sb table').forEach(t => { const w = document.createElement('div'); w.className = 'tw'; t.parentNode.insertBefore(w, t); w.appendChild(t); });
+document.querySelectorAll('.sb pre').forEach(pre => {
+  const w = document.createElement('div'); w.className = 'code'; pre.parentNode.insertBefore(w, pre); w.appendChild(pre);
+  const b = document.createElement('button'); b.className = 'copy'; b.type = 'button'; b.textContent = 'Copiar';
+  b.addEventListener('click', async () => {
+    const txt = pre.innerText;
+    try { await navigator.clipboard.writeText(txt); b.textContent = 'Copiado'; }
+    catch (e) {
+      const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      b.textContent = 'Seleccionado: Ctrl+C';
+    }
+    b.classList.add('ok'); setTimeout(() => { b.textContent = 'Copiar'; b.classList.remove('ok'); }, 1600);
+  });
+  w.appendChild(b);
+});
+try { if (window.hljs) document.querySelectorAll('.sb pre code').forEach(c => { if (!c.className) c.classList.add('language-java'); hljs.highlightElement(c); }); } catch (e) {}
+
+// Repasados (guardados en este navegador)
+let done = {};
+try { done = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { done = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} };
+const paint = () => {
+  let c = 0;
+  secs.forEach(s => { const n = s.dataset.n, d = !!done[n]; if (d) c++; s.classList.toggle('done', d); s.querySelector('.chk input').checked = d; });
+  navLinks().forEach(a => a.classList.toggle('done', !!done[a.dataset.n]));
+  document.getElementById('pt').textContent = c + ' / ' + TOTAL + ' repasados';
+  document.getElementById('pb').style.width = (c / TOTAL * 100) + '%';
+  filter();
+};
+document.querySelectorAll('.chk input').forEach(i => i.addEventListener('change', () => { done[i.dataset.n] = i.checked; if (!i.checked) delete done[i.dataset.n]; save(); paint(); }));
+
+// Búsqueda + "solo pendientes"
+const q = document.getElementById('q'), hits = document.getElementById('hits'), pend = document.getElementById('pend'), empty = document.getElementById('empty');
+const norm = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const plainN = secs.map(s => norm(s.textContent));
+function clearMarks() { document.querySelectorAll('mark').forEach(m => m.replaceWith(m.textContent)); secs.forEach(s => s.normalize()); }
+function markIn(el, term) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+  const nodes = []; let n; while ((n = walker.nextNode())) nodes.push(n);
+  const re = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  nodes.forEach(t => {
+    if (!re.test(t.nodeValue) || t.parentNode.closest('button,.sh')) return; re.lastIndex = 0;
+    const f = document.createDocumentFragment(); let last = 0, m;
+    while ((m = re.exec(t.nodeValue))) { f.append(t.nodeValue.slice(last, m.index)); const k = document.createElement('mark'); k.textContent = m[0]; f.append(k); last = m.index + m[0].length; }
+    f.append(t.nodeValue.slice(last)); t.replaceWith(f);
+  });
+}
+function filter() {
+  const term = q.value.trim(), tn = norm(term), only = pend.getAttribute('aria-pressed') === 'true';
+  clearMarks();
+  let shown = 0;
+  secs.forEach((s, i) => {
+    const okQ = !tn || plainN[i].includes(tn), okP = !only || !done[s.dataset.n], show = okQ && okP;
+    s.classList.toggle('hide', !show); if (show) { shown++; if (term) markIn(s.querySelector('.sb'), term); }
+  });
+  navLinks().forEach(a => { const s = document.getElementById('s-' + a.dataset.n); a.classList.toggle('hide', s.classList.contains('hide')); });
+  hits.innerHTML = term ? shown + (shown === 1 ? ' apartado' : ' apartados') : '<kbd>/</kbd>';
+  empty.style.display = shown ? 'none' : 'block';
+}
+let tmr; q.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(filter, 150); });
+pend.addEventListener('click', () => { pend.setAttribute('aria-pressed', pend.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); filter(); });
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); }
+  if (e.key === 'Escape' && document.activeElement === q) { q.value = ''; filter(); q.blur(); }
+});
+sidem.addEventListener('click', e => { if (e.target.closest('a')) sidem.closest('details').open = false; });
+
+// Resaltar en el índice el apartado que se está leyendo
+const io = new IntersectionObserver(es => {
+  es.forEach(en => { if (en.isIntersecting) { const n = en.target.dataset.n; navLinks().forEach(a => a.classList.toggle('on', a.dataset.n === n)); } });
+}, { rootMargin: '-90px 0px -70% 0px' });
+secs.forEach(s => io.observe(s));
+
+paint();
+}
+</script>
+</body>
+</html>
